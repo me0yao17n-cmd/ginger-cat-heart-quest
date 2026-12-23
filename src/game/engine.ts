@@ -1,4 +1,4 @@
-import { ALINA_WEAR, NODES, SASHA_WEAR, SHOP_ITEMS, START_ID, type AlinaWear, type Flags, type Prop, type SashaWear, type Stage, type StoryNode } from "./story";
+import { ALINA_DAY, ALINA_WEAR, DAY_TWO_ACT, NODES, SASHA_DAY, SASHA_WEAR, SHOP_ITEMS, START_ID, type AlinaWear, type Flags, type Prop, type SashaWear, type Stage, type StoryNode } from "./story";
 
 export interface GameState {
   nodeId: string;
@@ -42,6 +42,22 @@ export function wearOf(flags: Flags): { alina: AlinaWear; sasha: SashaWear } {
   };
 }
 
+/** Sprites for the day clothes already picked on day two, following the face the story asks for. */
+export function daySprites(stage: Stage, flags: Flags): { alina?: string; sasha?: string } {
+  const out: { alina?: string; sasha?: string } = {};
+  const alina = ALINA_DAY.find((wear) => wear === flags["alinaDay"]);
+  const sasha = SASHA_DAY.find((wear) => wear === flags["sashaDay"]);
+  if (alina && stage.alina) {
+    const face = ["happy", "sparkle", "shy"].includes(stage.alina) ? "-happy" : stage.alina === ("sad" as string) ? "-sad" : "";
+    out.alina = `alina-day-${alina}${face}`;
+  }
+  if (sasha && stage.sasha) {
+    const face = ["happy", "blush"].includes(stage.sasha) ? "-happy" : ["thinking", "confused"].includes(stage.sasha) ? "-thinking" : "";
+    out.sasha = `sasha-day-${sasha}${face}`;
+  }
+  return out;
+}
+
 /**
  * What a scene shows once earlier choices are taken into account: the cat bed stays where it was
  * put, whoever took the grocery bags still has them in the yard, the garland over the door is as
@@ -53,7 +69,11 @@ export function stageFor(node: StoryNode, flags: Flags): Stage {
   if (node.stage.scene) {
     return node.stage.scene === "sleep" ? { ...node.stage, scene: `sleep-${wear.alina}-${wear.sasha}` } : node.stage;
   }
-  const stage: Stage = node.stage.home ? { ...node.stage, wear } : node.stage;
+  let stage: Stage = node.stage.home ? { ...node.stage, wear } : node.stage;
+  if (node.act >= DAY_TWO_ACT) {
+    const sprite = daySprites(stage, flags);
+    if (sprite.alina || sprite.sasha) stage = { ...stage, sprite };
+  }
   const props: Prop[] = [];
   const bed = node.bg === "living" ? BED_PROPS[flags["bedSpot"] ?? ""] : undefined;
   if (bed) props.push(bed);

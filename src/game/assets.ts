@@ -29,6 +29,9 @@ const nightFiles = import.meta.glob<AssetPointer>("../assets/pixel-v7/*.asset.js
 
 const dayTwoFiles = import.meta.glob<AssetPointer>("../assets/pixel-v8/*.asset.json", { eager: true, import: "default" });
 
+// Hand-drawn outfits kept in the repository itself, so they need no CDN.
+const sashaDayFiles = import.meta.glob<string>("../assets/sasha-day/*.svg", { eager: true, query: "?url", import: "default" });
+
 function indexByName(files: Record<string, AssetPointer>): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [path, pointer] of Object.entries(files)) {
@@ -38,7 +41,7 @@ function indexByName(files: Record<string, AssetPointer>): Record<string, string
   return out;
 }
 
-export const SPRITE_URLS = { ...indexByName(spriteFiles), ...indexByName(renewedFiles), ...indexByName(refinedFiles), ...indexByName(pixelFiles), ...indexByName(sceneFiles), ...indexByName(nightFiles), ...indexByName(dayTwoFiles) };
+export const SPRITE_URLS = { ...indexByName(spriteFiles), ...indexByName(renewedFiles), ...indexByName(refinedFiles), ...indexByName(pixelFiles), ...indexByName(sceneFiles), ...indexByName(nightFiles), ...indexByName(dayTwoFiles), ...Object.fromEntries(Object.entries(sashaDayFiles).map(([path, url]) => [path.split("/").pop()?.replace(".svg", "") ?? path, url])) };
 export const BG_URLS = { ...indexByName(bgFiles), ...indexByName(pixelFiles), ...indexByName(dayTwoFiles) };
 
 /** Full-frame illustration for a story moment, or undefined when it has no picture. */

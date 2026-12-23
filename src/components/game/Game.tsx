@@ -203,7 +203,7 @@ function Cast({ stage, speaker, mode, talking, onPet }: { stage: Stage; speaker:
 
       {!stage.duo && stage.alina ? (
         <div
-          key={`a-${stage.alina}-${stage.wear?.alina ?? ""}`}
+          key={`a-${stage.alina}-${stage.sprite?.alina ?? stage.wear?.alina ?? ""}`}
           data-emo={stage.alina}
           data-wear={stage.wear?.alina}
           data-testid="alina"
@@ -211,7 +211,7 @@ function Cast({ stage, speaker, mode, talking, onPet }: { stage: Stage; speaker:
           className={cn("scene-person scene-alina h-[87%] w-[43%] max-w-[360px] transition-[filter]", dim("alina"))}
         >
           <Sprite
-            name={stage.wear ? `alina-home-${stage.wear.alina}` : `alina-${stage.alina}`}
+            name={stage.sprite?.alina ?? (stage.wear ? `alina-home-${stage.wear.alina}` : `alina-${stage.alina}`)}
             alt={alinaName}
             fallback={<FallbackPerson who="alina" emo={stage.alina} label={alinaName} />}
           />
@@ -220,7 +220,7 @@ function Cast({ stage, speaker, mode, talking, onPet }: { stage: Stage; speaker:
 
       {!stage.duo && stage.sasha ? (
         <div
-          key={`s-${stage.sasha}-${stage.wear?.sasha ?? ""}`}
+          key={`s-${stage.sasha}-${stage.sprite?.sasha ?? stage.wear?.sasha ?? ""}`}
           data-emo={stage.sasha}
           data-wear={stage.wear?.sasha}
           data-testid="sasha"
@@ -228,7 +228,7 @@ function Cast({ stage, speaker, mode, talking, onPet }: { stage: Stage; speaker:
           className={cn("scene-person h-full w-[43%] max-w-[360px] transition-[filter]", dim("sasha"))}
         >
           <Sprite
-            name={stage.wear ? `sasha-home-${stage.wear.sasha}` : `sasha-${stage.sasha}`}
+            name={stage.sprite?.sasha ?? (stage.wear ? `sasha-home-${stage.wear.sasha}` : `sasha-${stage.sasha}`)}
             alt={sashaName}
             fallback={<FallbackPerson who="sasha" emo={stage.sasha} label={sashaName} />}
           />
@@ -500,7 +500,16 @@ function Play({
                   onChange(choose(state, index));
                 }}
               >
-                {fillNames(choice.label, mode)}
+                {choice.preview ? (
+                  <span className="flex items-center gap-3">
+                    <span aria-hidden="true" className="flex h-20 w-14 shrink-0 items-end justify-center overflow-hidden">
+                      <Sprite name={choice.preview} alt="" fallback={null} className="h-full object-contain" eager />
+                    </span>
+                    <span>{fillNames(choice.label, mode)}</span>
+                  </span>
+                ) : (
+                  fillNames(choice.label, mode)
+                )}
               </PixelButton>
             ))
           ) : (
