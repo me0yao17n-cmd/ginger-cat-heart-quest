@@ -665,7 +665,7 @@ export const LOCATIONS: Record<BgId, string> = {
   title: "Наш город", parking: "Парковка у дома", living: "Новая квартира",
   kitchen: "Кухня", bedroom: "Спальня", shop: "Магазин у дома",
   checkout: "Касса", yard: "Ночной двор", home: "Наш дом",
-  morning: "Утро в квартире", stairs: "Парадная", attic: "Чердак", cinema: "За железной дверью",
+  morning: "Утро в квартире", stairs: "Парадная", attic: "Чердак",
 };
 
 export const SCENE_ACTIONS: Record<string, { hint: string; labels: string[] }> = {
