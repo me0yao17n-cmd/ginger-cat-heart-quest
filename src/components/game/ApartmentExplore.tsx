@@ -236,7 +236,7 @@ export function ApartmentExplore({ onClose, spriteName }: { onClose: () => void;
       </div>
       <div className="relative mx-auto w-full overflow-hidden border-[3px] border-[#9b78a8] bg-[#21172c] shadow-[0_8px_0_#100818]">
         <svg ref={svgRef} onClick={handleMapTap} viewBox="0 0 800 600" role="img" aria-label="Квартира с гостиной, кухней, спальней и комнатой с коробками" className="block h-auto w-full select-none">
-          <image href={apartmentMap} x="0" y="0" width="800" height="600" preserveAspectRatio="none" style={{ imageRendering: "pixelated" }} />
+          <image href={apartmentMap} x="0" y="0" width="800" height="600" preserveAspectRatio="xMidYMid slice" />
           <rect x="8" y="8" width="784" height="584" fill="none" stroke="#bd8eb7" strokeWidth="5" opacity=".8" />
           {DOORS.map(door => (
             <g key={door.id} onClick={e => { e.stopPropagation(); setWalkTarget({ x: door.x - 34, y: door.y + 28 }); }} style={{ cursor: "pointer" }}>
@@ -252,8 +252,8 @@ export function ApartmentExplore({ onClose, spriteName }: { onClose: () => void;
               <text x={spot.x} y={spot.y+5} textAnchor="middle" fontSize="13" fill="#2a1733">{searched.includes(spot.id) ? "✓" : "?"}</text>
             </g>
           ))}
-          <PixelAvatar who="sasha" x={companion.x} y={companion.y - 5} facing={1} />
-          <PixelAvatar who="alina" x={pos.x} y={pos.y} facing={facing} />
+          <g transform={`translate(${companion.x} ${companion.y - 5}) scale(1.35)`}><PixelAvatar who="sasha" x={0} y={0} facing={1} /></g>
+          <g transform={`translate(${pos.x} ${pos.y}) scale(1.35)`}><PixelAvatar who="alina" x={0} y={0} facing={facing} /></g>
           {nearest ? (
             <g pointerEvents="none">
               <rect x={Math.max(8, Math.min(640, nearest.x - 85))} y={Math.max(8, nearest.y - 55)} width="170" height="28" rx="5" fill="#1a1025" stroke="#f0a7d1" strokeWidth="2" />
