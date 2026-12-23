@@ -38,14 +38,12 @@ function indexByName(files: Record<string, AssetPointer>): Record<string, string
   return out;
 }
 
-export const SPRITE_URLS = { ...indexByName(spriteFiles), ...indexByName(renewedFiles), ...indexByName(refinedFiles), ...indexByName(pixelFiles), ...indexByName(sceneFiles), ...indexByName(nightFiles), ...indexByName(dayTwoFiles), "sasha-day-zip": "/sasha-day-zip.svg", "sasha-day-white": "/sasha-day-white.svg" };
+export const SPRITE_URLS = { ...indexByName(spriteFiles), ...indexByName(renewedFiles), ...indexByName(refinedFiles), ...indexByName(pixelFiles), ...indexByName(sceneFiles), ...indexByName(nightFiles), ...indexByName(dayTwoFiles) };
 export const BG_URLS = { ...indexByName(bgFiles), ...indexByName(pixelFiles), ...indexByName(dayTwoFiles) };
 
 /** Use a real available Sasha sprite for the chosen outfit; retain the hoodie only as a safety net. */
 export function withPicture(name: string): string {
   if (SPRITE_URLS[name]) return name;
-  const custom = name.match(/^(sasha-day-(?:zip|white))(?:-(?:happy|thinking))?$/);
-  if (custom && SPRITE_URLS[custom[1]]) return custom[1];
   return name.replace(/^sasha-day-(denim|flannel)/, "sasha-day-hoodie");
 }
 
