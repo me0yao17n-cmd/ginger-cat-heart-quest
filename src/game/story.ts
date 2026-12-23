@@ -15,7 +15,7 @@ export type AlinaWear = (typeof ALINA_WEAR)[number];
 export type SashaWear = (typeof SASHA_WEAR)[number];
 /** Day clothes picked on the morning of day two; worn in every later scene of that day. */
 export const ALINA_DAY = ["overalls", "sweater", "dress"] as const;
-export const SASHA_DAY = ["denim", "flannel", "hoodie"] as const;
+export const SASHA_DAY = ["denim", "flannel", "zip", "white"] as const;
 export type AlinaDay = (typeof ALINA_DAY)[number];
 export type SashaDay = (typeof SASHA_DAY)[number];
 /** The first act of day two: from there on the people wear their day clothes. */
@@ -555,11 +555,11 @@ export const NODES: StoryNode[] = [
   morning("d2_s", "sasha", "А мне что? Только не говори «что-нибудь по размеру».", { sasha: "thinking", home: true }, [
     { label: "Джинсовая куртка", next: "d2_s_zip", set: { sashaDay: "denim" }, preview: "sasha-day-denim", sparks: 1 },
     { label: "Клетчатая фланелевая рубашка", next: "d2_s_grey", set: { sashaDay: "flannel" }, preview: "sasha-day-flannel" },
-    { label: "Свободное тёмное худи", next: "d2_s_bomber", set: { sashaDay: "hoodie" }, preview: "sasha-day-hoodie" },
+    { label: "Чёрная оверсайз-зипка с чёрными полосами", next: "d2_s_zipblack", set: { sashaDay: "zip" }, preview: "sasha-day-zip", sparks: 1 },\n    { label: "Свободное белое худи", next: "d2_s_white", set: { sashaDay: "white" }, preview: "sasha-day-white" },
   ]),
   morning("d2_s_zip", "sasha", "Джинсовка. Уже пережила пару переездов и, кажется, готова пережить ещё один.", pair("happy", "blush"), "d2_look"),
   morning("d2_s_grey", "sasha", "Фланелевая рубашка. Удобная, тёплая и достаточно большая, чтобы в ней потеряться.", pair("happy", "blush"), "d2_look"),
-  morning("d2_s_bomber", "sasha", "Тёмное худи. Мягкое, свободное — и кот уже пытается устроиться в капюшоне.", pair("happy", "blush"), "d2_look"),
+  morning("d2_s_zipblack", "sasha", "Оверсайз-зипка. Чёрная, с чёрными полосами на рукавах. Молния заедает, но выглядит так, будто так и задумано.", pair("happy", "blush"), "d2_look"),\n  morning("d2_s_white", "sasha", "Белое худи. Сразу предупреждаю: если кот оставит на нём рыжую шерсть, это теперь часть дизайна.", pair("happy", "blush"), "d2_look"),
   morning("d2_look", "alina", "Ну вот. Теперь мы похожи на людей, которые умеют разбирать коробки.", pair("happy", "blush"), "d2_boxes"),
   morning("d2_boxes", "sasha", "Предлагаю систему: я открываю, а ты говоришь «ой, это же…» — и пропадаешь на полчаса.", pair("neutral", "thinking"), "d2_boxes2"),
   morning("d2_boxes2", "alina", "Это не система. Это просто я.", pair("happy", "neutral"), "d2_find"),
