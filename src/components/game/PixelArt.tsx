@@ -10,6 +10,7 @@ const INK: Record<string, string> = {
   s: "#f0c8b4",
   b: "#e89aa6",
   g: "#15101c",
+  q: "#17121d", // Glasses frames
   k: "#1c1a22",
   K: "#34303f",
   O: "#e8974a",
@@ -87,12 +88,12 @@ export function PixelArt({ rows, label, className, face = "open", mouth }: Pixel
 const ALINA = [
   "....oooooooo....",
   "..oohhhhhhhhoo..",
-  ".ohhhHHhhhhhhho.",
-  ".ohhhhhhhhhhhho.",
-  "ohhhhhhhhhhhhhho",
+  ".ohhhHHHHhhhhho.",
+  ".ohhHHHHHHhhhho.",
+  "ohhhHHHHHHhhhhho",
   "ohhhhshhhhshhhho",
   "ohhhssshhsssshho",
-  "ohhgEEgsgEEghhho",
+  "ohhqEEqqqEEqhhho",
   "ohhsbssMMssbshho",
   "ohhhssssssssshho",
   "ohhhhossssohhhho",
@@ -103,6 +104,7 @@ const ALINA = [
   "oooooooooooooooo",
 ];
 
+// Sasha's head is intentionally bare: the top contour is scalp, not hair.
 const SASHA = [
   "....oooooooo....",
   "...onnnnnnnno...",
