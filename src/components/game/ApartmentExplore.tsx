@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import apartmentMap from "@/assets/apartment/apartment-map.jpg";
 
 type Point = { x: number; y: number };
@@ -74,8 +74,9 @@ export function ApartmentExplore({ onClose, spriteName }: { onClose: () => void;
   const [message, setMessage] = useState("Новая задача: найди розовый ключ от комнаты с коробками. Осматривай мебель и заглядывай в ящики.");
   const [inventory, setInventory] = useState<string[]>([]);
   const [searched, setSearched] = useState<string[]>([]);
-  const [openDoors, setOpenDoors] = useState<DoorId[]>(["bathroom", "conservatory"]);
+  const [openDoors, setOpenDoors] = useState<DoorId[]>(["bedroom", "kitchen", "living"]);
   const [companion, setCompanion] = useState<Point>({ x: 425, y: 315 });
+  const movementTimer = useRef<ReturnType<typeof window.setInterval> | null>(null);
 
   useEffect(() => { setCompanion({ x: Math.max(24, pos.x - 34), y: pos.y }); }, [pos]);
 
@@ -103,6 +104,19 @@ export function ApartmentExplore({ onClose, spriteName }: { onClose: () => void;
     });
     if (dx) setFacing(dx > 0 ? 1 : -1);
   }, [openDoors]);
+
+  const startMove = useCallback((dx: number, dy: number) => {
+    if (movementTimer.current) window.clearInterval(movementTimer.current);
+    move(dx, dy);
+    movementTimer.current = window.setInterval(() => move(dx, dy), 115);
+  }, [move]);
+
+  const stopMove = useCallback(() => {
+    if (movementTimer.current) window.clearInterval(movementTimer.current);
+    movementTimer.current = null;
+  }, []);
+
+  useEffect(() => () => stopMove(), [stopMove]);
 
   const nearest = useMemo(() => {
     const candidates = [
@@ -198,9 +212,9 @@ export function ApartmentExplore({ onClose, spriteName }: { onClose: () => void;
       </div>
       <div className="min-h-16 border-2 border-secondary bg-card px-3 py-2 font-body text-base text-card-foreground" aria-live="polite">{message}</div>
       <div className="grid grid-cols-3 gap-2">
-        <button type="button" onClick={() => move(-18,0)} className="pixel-btn min-h-12 bg-secondary text-2xl text-secondary-foreground">←</button>
-        <div className="grid grid-rows-2 gap-1"><button type="button" onClick={() => move(0,-18)} className="pixel-btn bg-secondary text-lg text-secondary-foreground">↑</button><button type="button" onClick={() => move(0,18)} className="pixel-btn bg-secondary text-lg text-secondary-foreground">↓</button></div>
-        <button type="button" onClick={() => move(18,0)} className="pixel-btn min-h-12 bg-secondary text-2xl text-secondary-foreground">→</button>
+        <button type="button" onPointerDown={() => startMove(-12,0)} onPointerUp={stopMove} onPointerLeave={stopMove} onPointerCancel={stopMove} onContextMenu={e => e.preventDefault()} className="pixel-btn min-h-12 touch-none bg-secondary text-2xl text-secondary-foreground">←</button>
+        <div className="grid grid-rows-2 gap-1"><button type="button" onPointerDown={() => startMove(0,-12)} onPointerUp={stopMove} onPointerLeave={stopMove} onPointerCancel={stopMove} onContextMenu={e => e.preventDefault()} className="pixel-btn touch-none bg-secondary text-lg text-secondary-foreground">↑</button><button type="button" onPointerDown={() => startMove(0,12)} onPointerUp={stopMove} onPointerLeave={stopMove} onPointerCancel={stopMove} onContextMenu={e => e.preventDefault()} className="pixel-btn touch-none bg-secondary text-lg text-secondary-foreground">↓</button></div>
+        <button type="button" onPointerDown={() => startMove(12,0)} onPointerUp={stopMove} onPointerLeave={stopMove} onPointerCancel={stopMove} onContextMenu={e => e.preventDefault()} className="pixel-btn min-h-12 touch-none bg-secondary text-2xl text-secondary-foreground">→</button>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-body text-sm text-muted-foreground">Взаимодействие: {prompt}</span>
