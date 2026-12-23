@@ -253,6 +253,7 @@ export function ApartmentExplore({ onClose, spriteName }: { onClose: () => void;
             <text x="662" y="34" fill="#ffb9df" fontSize="11">РЮКЗАК</text>
             <text x="662" y="55" fill="#fff0f8" fontSize="12">{inventory.length ? inventory.map(itemLabel).join(", ") : "Пока пусто"}</text>
           </g>
+          </g>
         </svg>
         <div className="absolute bottom-2 left-2 rounded-sm border border-white/20 bg-[#160d24]/90 px-2 py-1 font-pixel text-[9px] text-white">ПАЛЕЦ / КЛИК — ИДТИ · E — действие</div>
       </div>
