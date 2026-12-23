@@ -597,7 +597,7 @@ export function Game() {
   return (
     <div className="flex min-h-dvh justify-center bg-night">
       <main
-        onPointerDown={() => { unlockAudio(); if (settings.haptics && typeof navigator.vibrate === "function") navigator.vibrate(12); }}
+        onPointerDown={() => { try { unlockAudio(); } catch { /* Audio must never block game input. */ } if (settings.haptics && typeof navigator.vibrate === "function") { try { navigator.vibrate(12); } catch { /* Haptics are optional. */ } } }}
         onKeyDown={unlockAudio}
         data-ready={ready}
         data-motion={settings.motion}
