@@ -195,11 +195,19 @@ function Cast({ stage, speaker, mode, talking, onPet }: { stage: Stage; speaker:
 
       {stage.duo ? (
         <div key={stage.duo} className={cn("mx-auto", "scene-duo h-full w-[76%] max-w-[600px]")}>
-          <Sprite
-            name={`duo-${stage.duo}`}
-            alt={`${alinaName} и ${sashaName}`}
-            fallback={<FallbackDuo pose={stage.duo} label={`${alinaName} и ${sashaName}`} />}
-          />
+          {stage.duo === "hug" && stage.sprite?.alina && stage.sprite?.sasha ? (
+            <div className="scene-hug-outfits">
+              <Sprite name={stage.sprite.alina} alt={alinaName} fallback={<FallbackPerson who="alina" emo="happy" label={alinaName} />} />
+              <Sprite name={stage.sprite.sasha} alt={sashaName} fallback={<FallbackPerson who="sasha" emo="blush" label={sashaName} />} />
+              <span aria-hidden="true" className="scene-hug-heart">♥</span>
+            </div>
+          ) : (
+            <Sprite
+              name={`duo-${stage.duo}`}
+              alt={`${alinaName} и ${sashaName}`}
+              fallback={<FallbackDuo pose={stage.duo} label={`${alinaName} и ${sashaName}`} />}
+            />
+          )}
         </div>
       ) : null}
 
@@ -582,13 +590,21 @@ export function Game() {
     writeSave(next);
   };
 
-  const [arcade, setArcade] = useState(false);
+  const [arcade, setArcade] = useState(false);\n  const [chaptersOpen, setChaptersOpen] = useState(false);
 
   const startNew = () => {
     setHistory([]);
     clearSave();
     change(startState());
     setScreen("game");
+    setChaptersOpen(false);
+  };
+
+  const startChapter = (act: number) => {
+    setHistory([]);
+    change(startStateAtAct(act));
+    setScreen("game");
+    setChaptersOpen(false);
   };
 
   const node = getNode(state.nodeId);
@@ -659,6 +675,18 @@ export function Game() {
               <div className="mt-auto flex w-full max-w-md flex-col gap-3 pt-2">
                 <PixelButton onClick={startNew} className="text-center font-pixel text-sm">Начать</PixelButton>
                 <PixelButton variant="secondary" className="text-center" onClick={() => setArcade(true)}>Мини-игра: квадратный чердак · 5 этажей</PixelButton>
+                <PixelButton variant="secondary" className="text-center" onClick={() => setChaptersOpen(value => !value)}>{chaptersOpen ? "Скрыть главы" : "Выбрать главу"}</PixelButton>
+                {chaptersOpen ? (
+                  <div className="grid grid-cols-2 gap-2 rounded-sm border-2 border-secondary bg-card p-3 text-left">
+                    {Object.entries(ACTS).map(([act, title]) => (
+                      <button key={act} type="button" onClick={() => startChapter(Number(act))}
+                        className="chapter-choice min-h-16 border-2 border-secondary bg-background px-2 py-2 text-left font-body text-lg text-foreground">
+                        <span className="block font-pixel text-[9px] text-neon-cyan">ГЛАВА {act}</span>
+                        <span>{title}</span>
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
                 {saved && saved.nodeId !== startState().nodeId ? (
                   <PixelButton variant="secondary" className="text-center" onClick={() => { setState(saved); setScreen("game"); }}>
                     Продолжить · акт {getNode(saved.nodeId).act}
