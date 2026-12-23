@@ -10,6 +10,7 @@ import {
   pickItem,
   stageFor,
   startState,
+  startStateAtAct,
   type GameState,
 } from "@/game/engine";
 import { setSoundEnabled, setEffectsEnabled, setVoicesEnabled, sfx, unlockAudio, voiceBlip, type Voice } from "@/game/audio";
