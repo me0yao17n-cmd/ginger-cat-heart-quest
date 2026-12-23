@@ -6,7 +6,7 @@ export type SashaEmo = "neutral" | "annoyed" | "confused" | "blush" | "headphone
 export type DuoPose = "together" | "kiss" | "hug" | "sleep" | "bench" | "cheek" | "peek" | "tap" | "chocolate";
 export type BgId =
   | "title" | "parking" | "living" | "kitchen" | "bedroom" | "shop" | "checkout" | "yard" | "home"
-  | "morning" | "stairs" | "attic" | "roof";
+  | "morning" | "stairs" | "attic" | "cinema";
 export type CatPose = "sit" | "walk" | "happy" | "key";
 /** Full-frame illustrations. The cast in the same stage is the fallback if the picture fails. */
 export const ALINA_WEAR = ["acdc", "pajama", "hoodie"] as const;
@@ -15,7 +15,7 @@ export type AlinaWear = (typeof ALINA_WEAR)[number];
 export type SashaWear = (typeof SASHA_WEAR)[number];
 /** Day clothes picked on the morning of day two; worn in every later scene of that day. */
 export const ALINA_DAY = ["overalls", "sweater", "dress"] as const;
-export const SASHA_DAY = ["flannel", "hoodie", "denim"] as const;
+export const SASHA_DAY = ["zip", "grey", "bomber"] as const;
 export type AlinaDay = (typeof ALINA_DAY)[number];
 export type SashaDay = (typeof SASHA_DAY)[number];
 /** The first act of day two: from there on the people wear their day clothes. */
@@ -26,7 +26,9 @@ export type SleepScene = `sleep-${AlinaWear}-${SashaWear}`;
 export type SceneId =
   | "sleep" | SleepScene | "walk" | "carbags" | "catmeet" | "spark"
   | "home-window" | "home-sofa" | "home-box" | "home-moment"
-  | "hug" | "toys" | "roof";
+  | "hug" | "toys" | "film" | "opera"
+  /** "hug-day" is written in the story; `stageFor` turns it into the hug in the jacket he picked. */
+  | "hug-day" | `hug-${SashaDay}`;
 /** Things drawn into a scene because of an earlier choice; added by `stageFor` in the engine. */
 export type Prop = "bed-window" | "bed-sofa" | "bed-box" | "bags-sasha" | "bags-both" | "garland-lit" | "garland-dim" | "toys";
 export type Speaker = "alina" | "sasha" | "cat" | "narrator";
@@ -49,7 +51,13 @@ export interface Stage {
   /** Day clothes on day two; `stageFor` fills them in from the morning choice. */
   outfit?: { alina: AlinaDay; sasha: SashaDay };
   fx?: "spark";
+  /** How lit the room is: the lamp pops in act one, and the secret room is dark until the film starts. */
+  light?: Light;
+  /** Sprite names once clothes and the emotion are known; `stageFor` fills them in. */
+  sprite?: { alina?: string; sasha?: string };
 }
+
+export type Light = "dusk" | "pop" | "dark" | "phone" | "garland";
 
 export interface Cond {
   flag: string;
@@ -103,7 +111,7 @@ export interface SearchSpot {
 
 export const ACTS: Record<ActId, string> = {
   1: "Переезд", 2: "Магазин", 3: "Рыжий кот", 4: "Первая ночь",
-  5: "Утро и коробки", 6: "Рыжий вор", 7: "Крыша",
+  5: "Утро и коробки", 6: "Рыжий вор", 7: "За железной дверью",
 };
 
 type To = string | Choice[] | { when: Cond[]; next: string } | null;
@@ -141,8 +149,10 @@ const morning = scene(5, "morning");
 const flat6 = scene(6, "morning");
 const stairs = scene(6, "stairs");
 const attic = scene(6, "attic");
-const roof = scene(7, "roof");
-const sunset: Stage = { duo: "together", cat: true, scene: "roof" };
+const cinema = scene(7, "cinema");
+const film: Stage = { duo: "together", cat: true, scene: "film" };
+const invite: Stage = { duo: "together", scene: "opera" };
+const inLight = (stage: Stage, light: Light): Stage => ({ ...stage, light });
 
 export const START_ID = "a1_card";
 /** Where day one used to stop; saves made there carry on into day two. */
@@ -245,16 +255,16 @@ export const NODES: StoryNode[] = [
   flat1("a1_bed_box", "sasha", "Лежанка в коробке. Гениально. И коробка при деле.", { sasha: "thinking" }, "a1_dusk"),
 
   // Вечер: гаснет свет, дома нечего есть — вот зачем нужен магазин.
-  flat1("a1_dusk", "narrator", "К вечеру распакованы три коробки из сорока. За окном темнеет, и {A} щёлкает выключателем.", pair("neutral", "neutral"), "a1_pop"),
-  flat1("a1_pop", "narrator", "Пух! Единственная лампочка, оставшаяся от прежних жильцов, вспыхивает и гаснет. Квартира тонет в сиреневых сумерках.", pair("confused", "confused"), "a1_dark"),
-  flat1("a1_dark", "alina", "Ой. Это не я. Это она сама.", pair("shy", "confused"), [
+  flat1("a1_dusk", "narrator", "К вечеру распакованы три коробки из сорока. За окном темнеет, и {A} щёлкает выключателем.", inLight(pair("neutral", "neutral"), "dusk"), "a1_pop"),
+  flat1("a1_pop", "narrator", "Пух! Единственная лампочка, оставшаяся от прежних жильцов, вспыхивает и гаснет. Квартира тонет в сиреневых сумерках.", inLight(pair("confused", "confused"), "pop"), "a1_dark"),
+  flat1("a1_dark", "alina", "Ой. Это не я. Это она сама.", inLight(pair("shy", "confused"), "dark"), [
     { label: "Включить фонарик на телефоне", next: "a1_dark_phone", sparks: 1 },
     { label: "Нащупать гирлянду в коробке", next: "a1_dark_garland" },
     { label: "Сидеть в темноте и смеяться", next: "a1_dark_laugh" },
   ]),
-  flat1("a1_dark_phone", "sasha", "Так лучше. Держи повыше — я хоть увижу, обо что спотыкаюсь.", pair("happy", "neutral"), "a1_hungry"),
-  flat1("a1_dark_garland", "alina", "Нашла гирлянду! Горит… ровно три огонька из двадцати. Уютно, но ужин при таком свете не найти.", pair("sparkle", "thinking"), "a1_hungry"),
-  flat1("a1_dark_laugh", "narrator", "Они сидят на полу между коробок и смеются, пока у {S:gen} не урчит в животе — на всю пустую квартиру.", { duo: "together" }, "a1_hungry"),
+  flat1("a1_dark_phone", "sasha", "Так лучше. Держи повыше — я хоть увижу, обо что спотыкаюсь.", inLight(pair("happy", "neutral"), "phone"), "a1_hungry"),
+  flat1("a1_dark_garland", "alina", "Нашла гирлянду! Горит… ровно три огонька из двадцати. Уютно, но ужин при таком свете не найти.", inLight(pair("sparkle", "thinking"), "garland"), "a1_hungry"),
+  flat1("a1_dark_laugh", "narrator", "Они сидят на полу между коробок и смеются, пока у {S:gen} не урчит в животе — на всю пустую квартиру.", inLight({ duo: "together" }, "dark"), "a1_hungry"),
   kitchen1("a1_hungry", "sasha", "Мы с утра ели только кофе с заправки. Что у нас в холодильнике?", pair("confused", "thinking"), "a1_fridge"),
   kitchen1("a1_fridge", "alina", "Свет. И эхо. Зато хоть тут свет!", pair("confused", "thinking"), "a1_kettle"),
   kitchen1("a1_kettle", "sasha", "Чайник я нашёл. Чая нет. Кружки в пыли от коробок, а мыть их нечем.", pair("neutral", "annoyed"), "a1_list"),
@@ -491,16 +501,16 @@ export const NODES: StoryNode[] = [
   // ── Акт 4 · Первая ночь ──────────────────────────────────────────
   night("a4_card", "narrator", "Полночь. Пельмени съедены, чай заварен, лампочка вкручена. Осталось самое сложное — найти, в чём спать.", {}, "a4_box", "card"),
   night("a4_box", "alina", "Коробка «Одежда» где-то в середине башни. Под рукой только то, что лежало сверху. В чём я сплю?", pair("confused", "thinking"), [
-    { label: "В футболке {S:gen} с AC/DC", next: "a4_a_acdc", set: { alinaWear: "acdc" }, sparks: 1 },
-    { label: "В своей розовой пижаме со звёздами", next: "a4_a_pajama", set: { alinaWear: "pajama" } },
-    { label: "В огромном худи {S:gen}", next: "a4_a_hoodie", set: { alinaWear: "hoodie" } },
+    { label: "В футболке {S:gen} с AC/DC", next: "a4_a_acdc", set: { alinaWear: "acdc" }, sparks: 1, preview: "alina-home-acdc" },
+    { label: "В своей розовой пижаме со звёздами", next: "a4_a_pajama", set: { alinaWear: "pajama" }, preview: "alina-home-pajama" },
+    { label: "В огромном худи {S:gen}", next: "a4_a_hoodie", set: { alinaWear: "hoodie" }, preview: "alina-home-hoodie" },
   ]),
   night("a4_a_acdc", "alina", "Серая, мягкая, до колен и с красным AC/DC во всю грудь. Всё. Она теперь моя.", { alina: "happy", home: true }, "a4_s"),
   night("a4_a_pajama", "alina", "Звёздочки на месте, чай в руках. Я официально дома.", { alina: "happy", home: true }, "a4_s"),
   night("a4_a_hoodie", "alina", "Рукава на ладонь длиннее рук. Идеально. Обратно не отдам.", { alina: "happy", home: true }, "a4_s"),
   night("a4_s", "sasha", "А мне что осталось?", { sasha: "thinking" }, [
-    { label: "Тёплая серая пижама и чёрные штаны", next: "a4_s_grey", set: { sashaWear: "grey" }, sparks: 1 },
-    { label: "Чёрная футболка и клетчатые штаны", next: "a4_s_black", set: { sashaWear: "black" } },
+    { label: "Тёплая серая пижама и чёрные штаны", next: "a4_s_grey", set: { sashaWear: "grey" }, sparks: 1, preview: "sasha-home-grey" },
+    { label: "Чёрная футболка и клетчатые штаны", next: "a4_s_black", set: { sashaWear: "black" }, preview: "sasha-home-black" },
   ]),
   night("a4_s_grey", "sasha", "Тёплая. Как знал, что батареи тут пока только делают вид.", atHome("happy", "blush"), {
     when: [{ flag: "alinaWear", eq: "acdc", next: "a4_shirt" }], next: "a4_warm",
@@ -518,7 +528,8 @@ export const NODES: StoryNode[] = [
     { label: "Пошутить про коробки", next: "a4_joke" },
     { label: "Спросить у кота", next: "a4_askcat" },
   ]),
-  night("a4_hug", "sasha", "Эхо уже наше. Оно сегодня весь день смеялось твоим голосом.", atHome("shy", "blush", true), "a4_bed"),
+  night("a4_hug", "narrator", "{S} молча обнимает её — крепко, вместе с пледом и всеми её страхами.", { duo: "hug", cat: true, scene: "hug" }, "a4_hug2"),
+  night("a4_hug2", "sasha", "Эхо уже наше. Оно сегодня весь день смеялось твоим голосом.", { duo: "hug", cat: true, scene: "hug" }, "a4_bed"),
   night("a4_joke", "sasha", "Какое эхо? Тут тридцать семь коробок, звуку негде развернуться.", atHome("happy", "thinking", true), "a4_bed"),
   night("a4_askcat", "cat", "Мрр.", atHome("happy", "confused", true), "a4_askcat2"),
   night("a4_askcat2", "narrator", "В пустой комнате мурчание звучит в два раза громче. Хорошее эхо. Своё.", atHome("happy", "blush", true), "a4_bed"),
@@ -543,14 +554,14 @@ export const NODES: StoryNode[] = [
   morning("d2_a_overalls", "alina", "Комбинезон! В нём шесть карманов. Сегодня я не потеряю ни одного ключа.", { alina: "happy" }, "d2_s"),
   morning("d2_a_sweater", "alina", "Лавандовый. Мягкий, как облако, и рукава можно натянуть на ладони.", { alina: "happy" }, "d2_s"),
   morning("d2_a_dress", "alina", "Чёрное платье. Да, чтобы разбирать коробки. Коробки тоже заслуживают красоты.", { alina: "happy" }, "d2_s"),
-  morning("d2_s", "sasha", "А мне что? Только не говори «что-нибудь чёрное».", { sasha: "thinking", home: true }, [
-    { label: "Фланелевая рубашка", next: "d2_s_flannel", set: { sashaDay: "flannel" }, preview: "sasha-day-flannel" },
-    { label: "Зелёное худи", next: "d2_s_hoodie", set: { sashaDay: "hoodie" }, preview: "sasha-day-hoodie" },
-    { label: "Джинсовая куртка", next: "d2_s_denim", set: { sashaDay: "denim" }, preview: "sasha-day-denim" },
+  morning("d2_s", "sasha", "А мне что? Только не говори «что-нибудь по размеру».", { sasha: "thinking", home: true }, [
+    { label: "Чёрная зипка с белыми линиями", next: "d2_s_zip", set: { sashaDay: "zip" }, preview: "sasha-day-zip", sparks: 1 },
+    { label: "Серое худи на три размера больше", next: "d2_s_grey", set: { sashaDay: "grey" }, preview: "sasha-day-grey" },
+    { label: "Широкий вишнёвый бомбер", next: "d2_s_bomber", set: { sashaDay: "bomber" }, preview: "sasha-day-bomber" },
   ]),
-  morning("d2_s_flannel", "sasha", "Клетка. Официальная форма человека, который сегодня что-нибудь прикрутит.", pair("happy", "neutral"), "d2_look"),
-  morning("d2_s_hoodie", "sasha", "Зелёное. В нём я сливаюсь с фикусом, которого у нас пока нет.", pair("happy", "neutral"), "d2_look"),
-  morning("d2_s_denim", "sasha", "Джинсовка. В карманы влезают отвёртка, рулетка и одна твоя резинка для волос.", pair("happy", "neutral"), "d2_look"),
+  morning("d2_s_zip", "sasha", "Зипка. Никто не знает, что на ней нарисовано: молнии, корни или кардиограмма. Я тоже. За это и люблю.", pair("happy", "blush"), "d2_look"),
+  morning("d2_s_grey", "sasha", "Худи на три размера больше. В рукавах можно прятать руки, отвёртку и при желании кота.", pair("happy", "blush"), "d2_look"),
+  morning("d2_s_bomber", "sasha", "Бомбер. Широкий, как мои планы на сегодня: разобрать хотя бы одну коробку.", pair("happy", "blush"), "d2_look"),
   morning("d2_look", "alina", "Ну вот. Теперь мы похожи на людей, которые умеют разбирать коробки.", pair("happy", "blush"), "d2_boxes"),
   morning("d2_boxes", "sasha", "Предлагаю систему: я открываю, а ты говоришь «ой, это же…» — и пропадаешь на полчаса.", pair("neutral", "thinking"), "d2_boxes2"),
   morning("d2_boxes2", "alina", "Это не система. Это просто я.", pair("happy", "neutral"), "d2_find"),
@@ -574,14 +585,14 @@ export const NODES: StoryNode[] = [
     { label: "Посадить их на самое видное место", next: "d2_love_shelf", set: { toys: "out" } },
     { label: "Пообещать им четвёртого друга", next: "d2_love_new", set: { toys: "out" }, sparks: 1 },
   ]),
-  morning("d2_love_hug", "narrator", "{S} обнимает её вместе с Пикачу, Май Мелоди и обезьянкой. Обезьянка оказывается зажата посередине и, кажется, совершенно счастлива.", pair("happy", "blush"), "d2_love3"),
+  morning("d2_love_hug", "narrator", "{S} обнимает её вместе с Пикачу, Май Мелоди и обезьянкой. Обезьянка оказывается зажата посередине и, кажется, совершенно счастлива.", { duo: "hug", scene: "hug-day" }, "d2_love3"),
   morning("d2_love_shelf", "sasha", "Тогда им — лучшее место в доме. На подоконник: пусть первыми видят, как мы возвращаемся.", pair("happy", "neutral"), "d2_love3"),
   morning("d2_love_new", "sasha", "Никуда они не денутся. И вообще, им нужен четвёртый — для компании. Я займусь.", pair("happy", "blush"), "d2_love3"),
   morning("d2_love3", "alina", "Всё. Теперь тут точно дом. Они на месте — значит, и я на месте.", pair("happy", "blush"), "d2_thief_card"),
 
   // ── Акт 6 · Рыжий вор ────────────────────────────────────────────
   stairs("d2_thief_card", "narrator", "Старая одесская парадная. Чугунные перила, цветные стёкла — и один рыжий вор.", {}, "d2_key", "card"),
-  flat6("d2_key", "narrator", "На дне коробки что-то звякает. Старый ключ с витой головкой — тяжёлый, тёмный и явно не от этой квартиры.", pair("confused", "thinking"), "d2_key2"),
+  flat6("d2_key", "narrator", "На дне коробки что-то звякает. Старый ключ с витой головкой — тяжёлый, тёмный и явно не от этой квартиры. На головке выбита крошечная кошка.", pair("confused", "thinking"), "d2_key2"),
   flat6("d2_key2", "sasha", "Не наш. Наверное, остался от прежних жильцов. Интересно, что он открывает.", pair("confused", "thinking"), "d2_key3"),
   flat6("d2_key3", "narrator", "{catName} смотрит на ключ. Ключ блестит. Секунда — и ключ уже в зубах, а рыжий хвост мелькает в дверях.", withCat("confused", "confused", "key"), "d2_key4"),
   flat6("d2_key4", "alina", "Нет-нет-нет! {catName}, вернись! Он же потеряется, он тут всего второй день!", pair("sad", "confused"), "d2_key5"),
@@ -602,8 +613,8 @@ export const NODES: StoryNode[] = [
   attic("d2_attic", "narrator", "Чердак пахнет пылью, сухим деревом и немножко морем. Из слухового окна падает столб света, и в нём медленно кружатся пылинки.", pair("sparkle", "neutral"), "d2_attic2"),
   attic("d2_attic2", "alina", "Его нигде нет… А вдруг он залез туда, откуда не сможет слезть?", pair("sad", "thinking"), "d2_attic3"),
   attic("d2_attic3", "sasha", "Он кот. Он слезет откуда угодно. Давай искать: я слева, ты справа.", pair("sad", "neutral"), "d2_search"),
-  attic("d2_search", "narrator", "Обыщи чердак: нажимай на вещи. Где-то здесь кот устроил тайник — ищи следы лап и рыжую шерсть. Нужны три улики.", {}, "d2_stash", "search"),
-  attic("d2_stash", "narrator", "За газетами — гнездо из старого шарфа, а в нём сокровища: пуговицы, чайная ложка, ёлочный шарик, одинокая серёжка. И {catName}, очень довольный собой.", withCat("happy", "confused", "happy"), "d2_stash2"),
+  attic("d2_search", "narrator", "Обыщи чердак: нажимай на отметки. Где-то здесь кот устроил тайник — ищи следы лап и рыжую шерсть. Нужны три улики.", {}, "d2_stash", "search"),
+  attic("d2_stash", "narrator", "За газетами — гнездо из старого шарфа, а в нём сокровища: пуговицы, чайная ложка, ёлочный шарик, одинокая серёжка и обрывок киноплёнки. И {catName}, очень довольный собой.", withCat("happy", "confused", "happy"), "d2_stash2"),
   attic("d2_stash2", "alina", "Так вот куда в этом доме пропадают вещи!", withCat("sparkle", "confused", "happy"), "d2_stash3"),
   attic("d2_stash3", "narrator", "Кот встаёт, потягивается, берёт ключ — и кладёт его у низкой железной двери в конце чердака. На двери висит старый замок.", withCat("confused", "thinking", "key"), "d2_stash4"),
   attic("d2_stash4", "alina", "Он его не украл. Он показывает, от чего этот ключ!", withCat("sparkle", "confused"), "d2_stash5"),
@@ -616,28 +627,59 @@ export const NODES: StoryNode[] = [
     { when: [{ flag: "lock", eq: "picked", next: "d2_lock_won" }], next: "d2_lock_cat" },
     "lock",
   ),
-  attic("d2_lock_won", "narrator", "Щёлк. Щёлк. Щёлк. Замок сдаётся и падает {S:dat} в ладонь — тяжёлый и тёплый.", withCat("sparkle", "blush", "happy"), "d2_roof_card"),
-  attic("d2_lock_cat", "narrator", "Замок упрямится. {catName} вздыхает, трогает дужку лапой — проскакивает розовая искра, и замок открывается сам. Кот делает вид, что так и было задумано.", { ...withCat("sparkle", "confused", "happy"), fx: "spark" }, "d2_roof_card"),
+  attic("d2_lock_won", "narrator", "Щёлк. Щёлк. Щёлк. Замок сдаётся и падает {S:dat} в ладонь — тяжёлый и тёплый.", withCat("sparkle", "blush", "happy"), "d2_room_card"),
+  attic("d2_lock_cat", "narrator", "Замок упрямится. {catName} вздыхает, трогает дужку лапой — проскакивает розовая искра, и замок открывается сам. Кот делает вид, что так и было задумано.", { ...withCat("sparkle", "confused", "happy"), fx: "spark" }, "d2_room_card"),
 
-  // ── Акт 7 · Крыша ────────────────────────────────────────────────
-  roof("d2_roof_card", "narrator", "Крыша. Город, море — и место, которое ждало именно их.", {}, "d2_roof", "card"),
-  roof("d2_roof", "narrator", "Дверь открывается прямо в небо. Нагретая солнцем жесть, антенны, голуби — и море на самом краю города.", pair("sparkle", "confused"), "d2_roof2"),
-  roof("d2_roof2", "alina", "{S:voc}… Море. Отсюда видно море!", pair("sparkle", "blush"), "d2_roof3"),
-  roof("d2_roof3", "sasha", "И порт. И купол Оперного. У нашего дома есть собственная крыша, а нам никто не сказал.", pair("happy", "blush"), "d2_roof4"),
-  roof("d2_roof4", "narrator", "{catName} проходит по коньку крыши, как по подиуму, и садится на самое тёплое место. Видно, что оно его. Давно.", withCat("happy", "neutral", "walk"), "d2_roof5"),
-  roof("d2_roof5", "sasha", "Ну что, хозяйка. Что делаем с ключом?", withCat("happy", "thinking"), [
-    { label: "Оставить себе — это теперь наше место", next: "d2_key_ours", set: { roofKey: "ours" }, sparks: 1 },
-    { label: "Повесить на гвоздик у двери — для всех", next: "d2_key_all", set: { roofKey: "all" } },
-    { label: "Вернуть коту. Он тут главный", next: "d2_key_cat", set: { roofKey: "cat" }, sparks: 1 },
+  // ── Акт 7 · За железной дверью ───────────────────────────────────
+  cinema("d2_room_card", "narrator", "За железной дверью должна была быть крыша. Но у этого дома на всё своё мнение.", {}, "d2_room", "card"),
+  cinema("d2_room", "narrator", "Дверь открывается со вздохом. Ни неба, ни голубей. Темнота, запах старого бархата — и два кресла, развёрнутые к белой простыне на стене.", inLight(pair("confused", "confused"), "dark"), "d2_room2"),
+  cinema("d2_room2", "alina", "Это… кинотеатр? На чердаке? На двоих?!", inLight(pair("sparkle", "confused"), "dark"), "d2_room3"),
+  cinema("d2_room3", "sasha", "Проектор. Плёночный. Ему лет шестьдесят — и на нём ни пылинки. Кто-то за ним ухаживает.", inLight(pair("confused", "thinking"), "dark"), "d2_room4"),
+  cinema("d2_room4", "narrator", "На жестяной коробке от плёнки — выцветшая надпись от руки: «Кв. 12. Наши новоселья». Двенадцатая квартира — это их квартира.", inLight(pair("shy", "thinking"), "dark"), "d2_room5"),
+  cinema("d2_room5", "sasha", "Плёнка уже заряжена. Только проводка тут мёртвая. Как его запустить?", inLight(withCat("confused", "thinking"), "dark"), [
+    { label: "Покрутить ручку проектора", next: "d2_crank" },
+    { label: "Поискать рубильник", next: "d2_switch", sparks: 1 },
+    { label: "Попросить кота", next: "d2_askcat", sparks: 1 },
   ]),
-  roof("d2_key_ours", "alina", "Наше. Наша крыша, наше море и наш ключ. Этот я не потеряю. …Наверное.", withCat("happy", "blush"), "d2_roof6"),
-  roof("d2_key_all", "alina", "Пусть висит у двери. Вдруг кому-то ещё в этом доме очень нужно небо.", withCat("shy", "neutral"), "d2_roof6"),
-  roof("d2_key_cat", "narrator", "{catName} принимает ключ, как принимают должность, и прячет его под лапу. Дверь, впрочем, оставляет открытой.", withCat("happy", "blush", "happy"), "d2_roof6"),
-  roof("d2_roof6", "alina", "Вчера я боялась, что всё тут будет чужое. А нас, оказывается, даже крыша ждала.", withCat("shy", "blush"), "d2_sunset"),
-  roof("d2_sunset", "narrator", "Они остаются до заката. Внизу шумит город, над головой проплывает чайка, а рядом мурчит рыжий кот — и с кончика его хвоста сыплются искры.", { ...sunset, fx: "spark" }, "d2_sunset2"),
-  roof("d2_sunset2", "sasha", "Завтра принесём сюда плед. И термос. И твоих троих из коробки — пусть тоже посмотрят.", sunset, "d2_sunset3"),
-  roof("d2_sunset3", "alina", "А вечером пойдём к Оперному. Пешком. Раз уж он нам отсюда подмигивает.", sunset, END_ID),
-  roof(END_ID, "narrator", "Продолжение следует…", sunset, null, "end"),
+  cinema("d2_crank", "sasha", "Идёт туго… Есть один кадр. И ещё один. Такими темпами досмотрим к следующему новоселью.", inLight(withCat("happy", "annoyed"), "dark"), "d2_spark"),
+  cinema("d2_switch", "narrator", "{A} находит за креслом щиток. Внутри вместо пробок — клочок рыжей шерсти и записка: «Не чинить. Он сам».", inLight(withCat("confused", "thinking"), "dark"), "d2_spark"),
+  cinema("d2_askcat", "alina", "{catName}, ты же у нас главный по электричеству. Покажешь?", inLight(withCat("happy", "confused"), "dark"), "d2_spark"),
+  cinema("d2_spark", "narrator", "{catName} запрыгивает на проектор и кладёт хвост на корпус лампы. Щёлк — розовая искра. Проектор вздрагивает и начинает стрекотать.", { ...withCat("sparkle", "confused", "happy"), fx: "spark" }, "d2_film"),
+  cinema("d2_film", "narrator", "Они опускаются в кресла, {catName} устраивается между ними. На простыне проступает чёрно-белый двор. Их двор — только деревья вдвое ниже.", film, "d2_film2"),
+  cinema("d2_film2", "narrator", "Двое тащат в парадную сундук — тот самый, с чердака. Девушка смеётся, роняет ключи, а потом ищет их везде, кроме собственного кармана.", film, "d2_film3"),
+  cinema("d2_film3", "alina", "Ищет ключи… {S:voc}, это же я. Вчера.", film, "d2_film4"),
+  cinema("d2_film4", "narrator", "Плёнка щёлкает, и годы меняются: другие платья, другие причёски, другие пары. Одна и та же дверь. Одни и те же сорок коробок. И в каждом кадре, с самого краю, сидит рыжий кот.", film, "d2_film5"),
+  cinema("d2_film5", "sasha", "Один и тот же кот. С искрой на хвосте. Но коты столько не живут.", film, "d2_film6"),
+  cinema("d2_film6", "cat", "Мр-р.", film, [
+    { label: "«Это ты нас выбрал?»", next: "d2_chose", sparks: 1 },
+    { label: "«Сколько же тебе лет?!»", next: "d2_age" },
+    { label: "Молча почесать его за ухом", next: "d2_scratch", sparks: 1 },
+  ]),
+  cinema("d2_chose", "narrator", "Кот медленно моргает. На кошачьем это значит «да», «давно» и «не задавайте глупых вопросов».", film, "d2_blank"),
+  cinema("d2_age", "narrator", "Кот зевает во всю пасть. Вопрос признан невежливым и остаётся без ответа.", film, "d2_blank"),
+  cinema("d2_scratch", "narrator", "Мурчание заглушает стрёкот проектора. Некоторые тайны не обязательно разгадывать — достаточно почесать их за ухом.", film, "d2_blank"),
+  cinema("d2_blank", "narrator", "Последний кадр — пустой. Белый прямоугольник и подпись от руки: «А здесь будете вы».", pair("shy", "thinking"), {
+    when: [{ flag: "postcard", eq: "yes", next: "d2_blank_card" }], next: "d2_cam",
+  }),
+  cinema("d2_blank_card", "alina", "Тот же почерк, что на открытке в парадной! «Пусть вас всегда кто-нибудь ждёт»… Нас ждали. Буквально.", pair("sparkle", "blush"), "d2_cam"),
+  cinema("d2_cam", "narrator", "На полке под проектором лежит старый фотоаппарат с моментальной печатью. Внутри — одна-единственная карточка.", pair("happy", "thinking"), "d2_pose"),
+  cinema("d2_pose", "alina", "Один кадр. Без права на дубль. Как снимаемся?", withCat("happy", "neutral"), [
+    { label: "Все втроём, с котом на руках", next: "d2_pose_all", set: { photo: "all" }, sparks: 1 },
+    { label: "Корчим рожицы", next: "d2_pose_faces", set: { photo: "faces" }, sparks: 1 },
+    { label: "Серьёзно, как на паспорт", next: "d2_pose_serious", set: { photo: "serious" } },
+  ]),
+  cinema("d2_pose_all", "narrator", "{A} подхватывает кота, {S} вытягивает руку с фотоаппаратом. {catName} смотрит точно в объектив. Щёлк.", withCat("happy", "blush", "happy"), "d2_photo"),
+  cinema("d2_pose_faces", "narrator", "{A} показывает язык, {S} изображает глубокую задумчивость. Кот не изображает ничего: он выше этого. Щёлк.", withCat("sparkle", "thinking"), "d2_photo"),
+  cinema("d2_pose_serious", "narrator", "Три серьёзных лица. На счёт «три» {A} всё-таки фыркает, но затвор успевает раньше. Щёлк.", withCat("neutral", "neutral"), "d2_photo"),
+  cinema("d2_photo", "narrator", "Карточка проявляется медленно, как рассвет: сначала рыжее пятно, потом они двое.", withCat("happy", "blush"), "d2_pin"),
+  cinema("d2_pin", "narrator", "Они прикалывают снимок под пустым кадром — рядом с десятком чужих новоселий. Стена принимает его так, будто место было оставлено заранее.", withCat("shy", "blush", "happy"), "d2_reel"),
+  cinema("d2_reel", "narrator", "И тут проектор, которого никто не трогал, выдаёт ещё метр плёнки. Цветной. Сегодняшней.", pair("confused", "confused"), "d2_opera"),
+  cinema("d2_opera", "narrator", "На простыне — вечерняя площадь и колонны Оперного театра. На ступенях сидит рыжий кот. А между креслами, где он только что лежал, висит одна искра.", { ...invite, fx: "spark" }, "d2_opera2"),
+  cinema("d2_opera2", "alina", "Он же секунду назад был тут! …{S:voc}. Там внизу подпись.", invite, "d2_opera3"),
+  cinema("d2_opera3", "narrator", "«Завтра. Семь вечера. Приходите вдвоём. За кота не волнуйтесь — он уже на месте».", invite, "d2_opera4"),
+  cinema("d2_opera4", "sasha", "Нам только что назначил свидание кот. Через кинопроектор.", invite, "d2_opera5"),
+  cinema("d2_opera5", "alina", "У нас на завтра были только коробки. Коробки подождут.", invite, END_ID),
+  cinema(END_ID, "narrator", "Продолжение следует… у Оперного.", invite, null, "end"),
 ].map((node): StoryNode => {
   if (node.stage.car) return { ...node, bg: "parking" };
   if (node.id.startsWith("a2_cash") || node.id.startsWith("a2_bags")) return { ...node, bg: "checkout" };
@@ -656,7 +698,7 @@ export const LOCATIONS: Record<BgId, string> = {
   title: "Наш город", parking: "Парковка у дома", living: "Новая квартира",
   kitchen: "Кухня", bedroom: "Спальня", shop: "Магазин у дома",
   checkout: "Касса", yard: "Ночной двор", home: "Наш дом",
-  morning: "Утро в квартире", stairs: "Парадная", attic: "Чердак", roof: "Крыша",
+  morning: "Утро в квартире", stairs: "Парадная", attic: "Чердак", cinema: "За железной дверью",
 };
 
 export const SCENE_ACTIONS: Record<string, { hint: string; labels: string[] }> = {
@@ -764,7 +806,7 @@ export const SEARCH_SPOTS: SearchSpot[] = [
   },
   {
     id: "papers", name: "Стопка газет", required: true, speaker: "sasha", x: 74, y: 58,
-    text: "За газетами что-то блестит… Нашёл! Тут целое гнездо.",
+    text: "За газетами что-то блестит… и торчит кончик рыжего хвоста.",
     stage: pair("sparkle", "blush"),
   },
   {
