@@ -41,15 +41,9 @@ function indexByName(files: Record<string, AssetPointer>): Record<string, string
 export const SPRITE_URLS = { ...indexByName(spriteFiles), ...indexByName(renewedFiles), ...indexByName(refinedFiles), ...indexByName(pixelFiles), ...indexByName(sceneFiles), ...indexByName(nightFiles), ...indexByName(dayTwoFiles) };
 export const BG_URLS = { ...indexByName(bgFiles), ...indexByName(pixelFiles), ...indexByName(dayTwoFiles) };
 
-// His grey hoodie on day two is the hoodie picture already drawn for the game.
-for (const face of ["", "-happy", "-thinking"]) {
-  const url = SPRITE_URLS[`sasha-day-hoodie${face}`];
-  if (url) SPRITE_URLS[`sasha-day-grey${face}`] ??= url;
-}
-
-/** An outfit without its own picture yet is shown in the hoodie, so he never drops to the blocky fallback. */
+/** Use a real available Sasha sprite for the chosen outfit; retain the hoodie only as a safety net. */
 export function withPicture(name: string): string {
-  return SPRITE_URLS[name] ? name : name.replace(/^sasha-day-(zip|bomber)/, "sasha-day-hoodie");
+  return SPRITE_URLS[name] ? name : name.replace(/^sasha-day-(denim|flannel)/, "sasha-day-hoodie");
 }
 
 /** Full-frame illustration for a story moment, or undefined when it has no picture. */
