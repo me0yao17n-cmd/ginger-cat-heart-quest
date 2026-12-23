@@ -17,7 +17,7 @@ const HOTSPOTS: Record<Room, { label: string; x: number; line: string }[]> = {
   stairs: [{ label: "Кот", x: 72, line: "Рыжий хвост мелькнул наверху. Он явно зовёт за собой." }, { label: "Коробка", x: 25, line: "Внутри старые вещи и клубок гирлянды. Надо будет рассмотреть позже." }],
 };
 
-export function ApartmentExplore({ onClose }: { onClose: () => void }) {
+export function ApartmentExplore({ onClose, spriteName }: { onClose: () => void; spriteName: string }) {
   const [room, setRoom] = useState<Room>("living");
   const [x, setX] = useState(50);
   const [message, setMessage] = useState("Можно ходить по комнатам и осматривать вещи.");
@@ -52,7 +52,7 @@ export function ApartmentExplore({ onClose }: { onClose: () => void }) {
           <button key={spot.label} type="button" onClick={() => setMessage(spot.line)} style={{ left: spot.x + "%", bottom: "25%" }} className="absolute -translate-x-1/2 rounded-sm border-2 border-neon-cyan/80 bg-night/85 px-2 py-1 font-body text-base text-white shadow-lg">{spot.label}</button>
         ))}
         <div className="absolute bottom-0 z-[2] w-[25%] max-w-32 -translate-x-1/2 transition-[left] duration-150" style={{ left: x }}>
-          <Sprite name="alina-home-hoodie" alt="Алина" fallback={<div className="mx-auto h-24 w-12 bg-primary" />} className="h-full object-contain" />
+          <Sprite name={spriteName} alt="Алина" fallback={<div className="mx-auto h-24 w-12 bg-primary" />} />
         </div>
         <div className="absolute inset-x-2 top-2 flex justify-between gap-2">
           <button type="button" onClick={() => changeRoom(current.left)} className="pixel-btn bg-night/90 px-2 py-1 font-body text-base text-white">← {current.leftLabel}</button>
