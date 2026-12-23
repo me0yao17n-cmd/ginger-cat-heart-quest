@@ -58,8 +58,9 @@ export function ApartmentExplore({ onClose, spriteName }: { onClose: () => void;
   const [inventory, setInventory] = useState<string[]>([]);
   const [searched, setSearched] = useState<string[]>([]);
   const [openDoors, setOpenDoors] = useState<DoorId[]>(["bathroom", "conservatory"]);
-  const [active, setActive] = useState<string | null>(null);
   const [companion, setCompanion] = useState<Point>({ x: 425, y: 315 });
+
+  useEffect(() => { setCompanion({ x: Math.max(24, pos.x - 34), y: pos.y }); }, [pos]);
 
   const room = useMemo(() => {
     if (pos.x < 190 && pos.y < 280) return "ОРАНЖЕРЕЯ";
@@ -81,7 +82,6 @@ export function ApartmentExplore({ onClose, spriteName }: { onClose: () => void;
         { x: 600, y: 395, w: 170, h: 140 }, { x: 225, y: 445, w: 155, h: 90 },
       ].some(b => nx > b.x - 12 && nx < b.x + b.w + 12 && ny > b.y - 8 && ny < b.y + b.h + 8);
       if (blocked) return p;
-      setCompanion({ x: p.x, y: p.y });
       return { x: nx, y: ny };
     });
     if (dx) setFacing(dx > 0 ? 1 : -1);
@@ -98,7 +98,6 @@ export function ApartmentExplore({ onClose, spriteName }: { onClose: () => void;
 
   const interact = useCallback(() => {
     if (!nearest) { setMessage("Подойди поближе к двери или предмету, чтобы взаимодействовать."); return; }
-    setActive(nearest.id);
     if (nearest.type === "door") {
       const door = DOORS.find(d => d.id === nearest.id)!;
       const isOpen = openDoors.includes(door.id);
