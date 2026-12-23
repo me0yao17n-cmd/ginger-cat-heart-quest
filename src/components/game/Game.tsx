@@ -5,7 +5,7 @@ import {
   checkout,
   choose,
   endingTitle,
-  finishSparks,
+  finishLock, finishSparks,
   getNode,
   pickItem,
   stageFor,
@@ -30,6 +30,7 @@ import { FallbackCat, FallbackDuo, FallbackPerson, FallbackProp, Icon, ItemIcon 
 import { Backdrop, Sprite } from "./Sprite";
 import { Atmosphere } from "./Atmosphere";
 import { SceneFx } from "./SceneFx";
+import { CatchGame } from "./CatchGame";
 import { SparkGame } from "./SparkGame";
 import { HARD_RULES } from "@/game/sparks";
 import { GameMenu, type DialogueEntry } from "./GameMenu";
@@ -393,6 +394,10 @@ function Play({
         <div data-testid="stage" data-node={node.id} data-kind="sparks" className="shrink-0 px-3 py-2">
           <SparkGame key={node.id} motion={settings.motion} rules={HARD_RULES} onDone={(stars) => { sfx("blip"); onChange(finishSparks(state, stars)); }} />
         </div>
+      ) : node.kind === "lock" ? (
+        <div data-testid="stage" data-node={node.id} data-kind="lock" className="shrink-0 px-3 py-2">
+          <CatchGame key={node.id} onDone={() => { sfx("blip"); onChange(finishLock(state, true)); }} onSkip={() => { sfx("blip"); onChange(finishLock(state, false)); }} />
+        </div>
       ) : (
       <div
         data-testid="stage"
@@ -486,6 +491,8 @@ function Play({
                 ? "На кассу"
                 : `По списку: ${gotCount} из ${requiredCount}`}
             </PixelButton>
+          ) : node.kind === "lock" ? (
+            <p className="py-1 text-center font-body text-lg text-neon-cyan">Лови ключи на поле ↑</p>
           ) : node.kind === "sparks" ? (
             <p className="py-1 text-center font-body text-lg text-neon-cyan">Лови искры на поле ↑</p>
           ) : actions ? (
@@ -561,6 +568,8 @@ export function Game() {
     writeSave(next);
   };
 
+  const [arcade, setArcade] = useState(false);
+
   const startNew = () => {
     setHistory([]);
     clearSave();
@@ -611,7 +620,12 @@ export function Game() {
           </div>
         </header>
 
-        {screen === "title" ? (
+        {screen === "title" && arcade ? (
+          <section className="flex flex-col gap-3 px-3 py-2">
+            <CatchGame />
+            <PixelButton variant="secondary" className="text-center" onClick={() => setArcade(false)}>Назад</PixelButton>
+          </section>
+        ) : screen === "title" ? (
           <section className="flex flex-1 flex-col">
             <div className="game-scene relative aspect-[3/2] w-full overflow-hidden">
               <Backdrop id="title" priority scene="home-moment" />
@@ -630,6 +644,7 @@ export function Game() {
               </p>
               <div className="mt-auto flex w-full max-w-md flex-col gap-3 pt-2">
                 <PixelButton onClick={startNew} className="text-center font-pixel text-sm">Начать</PixelButton>
+                <PixelButton variant="secondary" className="text-center" onClick={() => setArcade(true)}>Мини-игра: квадратный чердак</PixelButton>
                 {saved && saved.nodeId !== startState().nodeId ? (
                   <PixelButton variant="secondary" className="text-center" onClick={() => { setState(saved); setScreen("game"); }}>
                     Продолжить · акт {getNode(saved.nodeId).act}

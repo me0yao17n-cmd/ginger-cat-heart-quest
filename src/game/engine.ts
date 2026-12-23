@@ -136,6 +136,15 @@ export function finishSparks(state: GameState, stars: number): GameState {
   return next ? { ...state, flags, sparks: state.sparks + won, nodeId: next } : state;
 }
 
+/** Ends the attic mini-game: the couple opened the lock, or the cat did it for them. */
+export function finishLock(state: GameState, picked: boolean): GameState {
+  const node = getNode(state.nodeId);
+  if (node.kind !== "lock") return state;
+  const flags = { ...state.flags, lock: picked ? "picked" : "cat" };
+  const next = resolveNext(node, flags);
+  return next ? { ...state, flags, sparks: state.sparks + (picked ? 1 : 0), nodeId: next } : state;
+}
+
 /** The name of the ending, by how many sparks the couple collected. */
 export function endingTitle(sparks: number): string {
   if (sparks >= 11) return "Дом, где искрит";

@@ -618,16 +618,16 @@ export const NODES: StoryNode[] = [
   attic("d2_stash2", "alina", "Так вот куда в этом доме пропадают вещи!", withCat("sparkle", "confused", "happy"), "d2_stash3"),
   attic("d2_stash3", "narrator", "Кот встаёт, потягивается, берёт ключ — и кладёт его у низкой железной двери в конце чердака. На двери висит старый замок.", withCat("confused", "thinking", "key"), "d2_stash4"),
   attic("d2_stash4", "alina", "Он его не украл. Он показывает, от чего этот ключ!", withCat("sparkle", "confused"), "d2_stash5"),
-  attic("d2_stash5", "sasha", "Замок заржавел. Тут нужна не сила, а терпение: поворачивать, только когда бегунок встанет в светлую зону.", withCat("happy", "thinking"), "d2_lock"),
+  attic("d2_stash5", "sasha", "Замок заржавел. А с балки посыпались старые ключи! Ловим, какой-нибудь да подойдёт.", withCat("happy", "thinking"), "d2_lock"),
   attic(
     "d2_lock",
     "narrator",
-    "Открой старый замок: нажимай «Повернуть ключ», когда бегунок в светлой зоне. Нужно три щелчка, и с каждым бегунок быстрее.",
+    "Поймайте десять ключей и не наглотайтесь пыли.",
     withCat("happy", "thinking"),
     { when: [{ flag: "lock", eq: "picked", next: "d2_lock_won" }], next: "d2_lock_cat" },
     "lock",
   ),
-  attic("d2_lock_won", "narrator", "Щёлк. Щёлк. Щёлк. Замок сдаётся и падает {S:dat} в ладонь — тяжёлый и тёплый.", withCat("sparkle", "blush", "happy"), "d2_room_card"),
+  attic("d2_lock_won", "narrator", "Десятый ключ подходит. Щёлк! Замок сдаётся и падает {S:dat} в ладонь — тяжёлый и тёплый.", withCat("sparkle", "blush", "happy"), "d2_room_card"),
   attic("d2_lock_cat", "narrator", "Замок упрямится. {catName} вздыхает, трогает дужку лапой — проскакивает розовая искра, и замок открывается сам. Кот делает вид, что так и было задумано.", { ...withCat("sparkle", "confused", "happy"), fx: "spark" }, "d2_room_card"),
 
   // ── Акт 7 · За железной дверью ───────────────────────────────────
