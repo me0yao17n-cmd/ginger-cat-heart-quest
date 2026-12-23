@@ -492,7 +492,7 @@ function Play({
                 : `По списку: ${gotCount} из ${requiredCount}`}
             </PixelButton>
           ) : node.kind === "lock" ? (
-            <p className="py-1 text-center font-body text-lg text-neon-cyan">Пройди три этажа чердака ↑</p>
+            <p className="py-1 text-center font-body text-lg text-neon-cyan">Пройди все пять этажей чердака ↑</p>
           ) : node.kind === "sparks" ? (
             <p className="py-1 text-center font-body text-lg text-neon-cyan">Лови искры на поле ↑</p>
           ) : actions ? (
