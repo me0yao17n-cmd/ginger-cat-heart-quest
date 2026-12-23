@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import type { BgId } from "@/game/story";
 import { Backdrop, Sprite } from "./Sprite";
-import { cn } from "@/lib/utils";
 
 type Room = "living" | "kitchen" | "bedroom" | "stairs";
 const ROOMS: Record<Room, { title: string; bg: BgId; description: string; left: Room; right: Room; leftLabel: string; rightLabel: string }> = {
@@ -27,8 +26,8 @@ export function ApartmentExplore({ onClose }: { onClose: () => void }) {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (["ArrowLeft", "a", "A", "ф", "Ф"].includes(event.key)) { event.preventDefault(); move(-7); }
-      if (["ArrowRight", "d", "D", "в", "В"].includes(event.key)) { event.preventDefault(); move(7); }
+      if (["ArrowLeft", "a", "A", "ф", "Ф"].includes(event.key)) { event.preventDefault(); setX((value) => Math.max(12, value - 7)); }
+      if (["ArrowRight", "d", "D", "в", "В"].includes(event.key)) { event.preventDefault(); setX((value) => Math.min(88, value + 7)); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
