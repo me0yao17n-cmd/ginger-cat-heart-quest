@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900">
+<defs>
+ <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#493452"/><stop offset="1" stop-color="#211c35"/></linearGradient>
+ <linearGradient id="floor" x2="0" y2="1"><stop stop-color="#49364e"/><stop offset="1" stop-color="#211c32"/></linearGradient>
+ <linearGradient id="night" x2="0" y2="1"><stop stop-color="#151a3c"/><stop offset="1" stop-color="#45265a"/></linearGradient>
+ <pattern id="boards" width="120" height="48" patternUnits="userSpaceOnUse"><path d="M0 0H120M0 47H120M60 0V47" stroke="#765575" stroke-width="3" opacity=".38"/></pattern>
+ <pattern id="tiles" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M0 0H48V48H0Z" fill="none" stroke="#987b9d" stroke-width="2" opacity=".35"/></pattern>
+</defs>
+<rect width="1600" height="900" fill="#191426"/>
+<rect x="0" y="0" width="1600" height="590" fill="url(#wall)"/>
+<rect x="0" y="590" width="1600" height="310" fill="url(#floor)"/><rect x="0" y="590" width="1600" height="310" fill="url(#boards)"/>
+<!-- bedroom -->
+<rect x="28" y="160" width="440" height="430" rx="8" fill="#34273f" stroke="#a77eaa" stroke-width="10"/>
+<rect x="45" y="180" width="406" height="390" fill="#49344f"/>
+<rect x="68" y="340" width="300" height="205" rx="18" fill="#171725" stroke="#92709c" stroke-width="12"/>
+<rect x="83" y="355" width="130" height="75" rx="12" fill="#b18cb6"/><rect x="225" y="355" width="125" height="75" rx="12" fill="#8d6b9a"/>
+<path d="M65 430Q190 390 375 445V548H65Z" fill="#57415f"/><path d="M65 475Q210 430 375 485V548H65Z" fill="#30283e"/>
+<rect x="30" y="460" width="48" height="100" fill="#261c31"/><rect x="385" y="430" width="58" height="130" fill="#211a2d"/>
+<rect x="60" y="205" width="125" height="92" fill="#21182e" stroke="#bd8dbd" stroke-width="6"/><path d="M82 275L120 225L160 275" fill="none" stroke="#ee9bd2" stroke-width="8"/>
+<rect x="220" y="205" width="90" height="70" fill="#21182e" stroke="#bd8dbd" stroke-width="5"/><circle cx="265" cy="240" r="22" fill="none" stroke="#ed9bd2" stroke-width="6"/>
+<rect x="365" y="205" width="55" height="130" fill="#281d36" stroke="#8d6b99" stroke-width="5"/>
+<!-- kitchen -->
+<rect x="490" y="160" width="445" height="430" fill="#49354e" stroke="#9d79a4" stroke-width="10"/>
+<rect x="500" y="170" width="425" height="410" fill="#57425c"/><rect x="500" y="170" width="425" height="410" fill="url(#tiles)"/>
+<rect x="530" y="220" width="360" height="80" fill="#30263e" stroke="#b78eb3" stroke-width="6"/>
+<g fill="#806587" stroke="#c29ac0" stroke-width="4"><rect x="540" y="185" width="105" height="115"/><rect x="655" y="185" width="105" height="115"/><rect x="770" y="185" width="105" height="115"/></g>
+<rect x="540" y="325" width="350" height="28" fill="#d39ac5"/><rect x="560" y="353" width="315" height="150" fill="#392b43"/>
+<rect x="570" y="380" width="90" height="100" fill="#211b2d" stroke="#bd8ebd" stroke-width="5"/><circle cx="615" cy="430" r="27" fill="#71607e"/>
+<rect x="690" y="380" width="95" height="55" fill="#211b2d" stroke="#bd8ebd" stroke-width="5"/><path d="M700 380v-28h75v28" fill="none" stroke="#d8a3cb" stroke-width="5"/>
+<rect x="815" y="350" width="65" height="150" fill="#b1a0c0" stroke="#e2b4d8" stroke-width="6"/><rect x="824" y="370" width="46" height="110" fill="#59627d"/>
+<!-- hallway -->
+<rect x="955" y="160" width="250" height="430" fill="#30283e" stroke="#8c6d98" stroke-width="10"/>
+<rect x="1015" y="265" width="135" height="275" fill="#1c1b31" stroke="#a77ea9" stroke-width="10"/><circle cx="1125" cy="405" r="8" fill="#f5b5d9"/>
+<rect x="970" y="180" width="220" height="48" fill="#4d3a57"/><path d="M990 200h180" stroke="#c995c5" stroke-width="5"/>
+<!-- living room -->
+<rect x="1225" y="160" width="345" height="430" fill="#382b47" stroke="#a37ba5" stroke-width="10"/>
+<rect x="1280" y="205" width="250" height="250" fill="url(#night)" stroke="#c28cbd" stroke-width="12"/>
+<path d="M1405 205V455M1280 330H1530" stroke="#8d79a7" stroke-width="8"/>
+<g fill="#ed8dc9" opacity=".8"><rect x="1300" y="370" width="18" height="30"/><rect x="1340" y="340" width="20" height="60"/><rect x="1380" y="380" width="16" height="20"/><rect x="1450" y="350" width="22" height="50"/><rect x="1490" y="315" width="18" height="85"/></g>
+<path d="M1260 185v300M1550 185v300" stroke="#765477" stroke-width="30"/><path d="M1260 180q-30 120 0 300M1550 180q30 120 0 300" fill="none" stroke="#b27da9" stroke-width="10"/>
+<path d="M1270 180Q1400 135 1540 180" fill="none" stroke="#f2b5d6" stroke-width="5"/><g fill="#ffd6a4"><circle cx="1290" cy="176" r="7"/><circle cx="1340" cy="164" r="7"/><circle cx="1390" cy="158" r="7"/><circle cx="1440" cy="160" r="7"/><circle cx="1490" cy="169" r="7"/><circle cx="1530" cy="180" r="7"/></g>
+<rect x="1280" y="475" width="245" height="90" rx="20" fill="#241d32" stroke="#9c79a4" stroke-width="10"/><rect x="1300" y="485" width="95" height="55" rx="12" fill="#6b506f"/><rect x="1405" y="485" width="95" height="55" rx="12" fill="#795779"/>
+<rect x="1360" y="560" width="100" height="42" fill="#231b30"/><rect x="1345" y="600" width="130" height="12" fill="#a17aa5"/>
+<!-- rug, tables, plants -->
+<path d="M500 700H1120L1190 860H430Z" fill="#493651" stroke="#a07aa1" stroke-width="8"/><path d="M550 735H1080M520 790H1110M490 835H1140" stroke="#795b82" stroke-width="4" opacity=".6"/>
+<rect x="680" y="650" width="230" height="75" rx="12" fill="#2b2138" stroke="#a27ca7" stroke-width="8"/><rect x="710" y="660" width="55" height="35" fill="#9b76a2"/><rect x="790" y="660" width="85" height="35" fill="#6f527b"/>
+<g fill="#254538" stroke="#668c69" stroke-width="5"><path d="M1200 600q-70-90-20-125q55 35 20 125M1200 600q-5-120 45-130q25 65-45 130M1200 600q-100-35-80-85q60 0 80 85"/><path d="M1200 600v95"/></g><rect x="1165" y="685" width="75" height="35" fill="#8d648d"/>
+<g fill="#f0a4d1"><circle cx="455" cy="115" r="9"/><circle cx="475" cy="115" r="9"/><circle cx="495" cy="115" r="9"/></g>
+<path d="M0 150H1600" stroke="#bd93b6" stroke-width="8" opacity=".45"/>
+</svg>
