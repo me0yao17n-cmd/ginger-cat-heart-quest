@@ -618,7 +618,13 @@ export const NODES: StoryNode[] = [
   attic("d2_stash2", "alina", "Так вот куда в этом доме пропадают вещи!", withCat("sparkle", "confused", "happy"), "d2_stash3"),
   attic("d2_stash3", "narrator", "Кот встаёт, потягивается, берёт ключ — и кладёт его у низкой железной двери в конце чердака. На двери висит старый замок.", withCat("confused", "thinking", "key"), "d2_stash4"),
   attic("d2_stash4", "alina", "Он его не украл. Он показывает, от чего этот ключ!", withCat("sparkle", "confused"), "d2_stash5"),
-  attic("d2_stash5", "sasha", "Замок заржавел. А с балки посыпались старые ключи! Ловим, какой-нибудь да подойдёт.", withCat("happy", "thinking"), "d2_lock"),
+  attic("d2_stash5", "sasha", "Замок заржавел. А с балки посыпались старые ключи! Ловим, какой-нибудь да подойдёт.", withCat("happy", "thinking"), "d2_planchoice"),
+  attic("d2_planchoice", "alina", "Подожди. На обрывке плана из кошачьего тайника есть странная пометка у этой двери. Проверим?", pair("confused", "thinking"), [
+    { label: "Разобрать старый план", next: "d2_plan", set: { atticPlan: "read" }, sparks: 1 },
+    { label: "Не отвлекаться и искать ключ", next: "d2_lock" },
+  ]),
+  attic("d2_plan", "narrator", "На схеме отмечена маленькая защёлка сбоку от замка. {S} находит её почти сразу: дверь не заперта намертво — замок просто перекосило.", pair("sparkle", "happy"), "d2_plan2"),
+  attic("d2_plan2", "sasha", "Вот теперь у нас есть план. В буквальном смысле. Но ключ всё равно пригодится — давай проверим, что упадёт с балки.", withCat("happy", "blush"), "d2_lock"),
   attic(
     "d2_lock",
     "narrator",
