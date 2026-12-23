@@ -620,7 +620,7 @@ export const NODES: StoryNode[] = [
   attic(
     "d2_lock",
     "narrator",
-    "Пройдите все три этажа чердака: ловите ключи, обходите пыль и не теряйте друг друга.",
+    "Пройдите все пять этажей чердака: ловите ключи, обходите пыль и не теряйте друг друга. На верхнем пролёте кот уже что-то нашёл.",
     withCat("happy", "thinking"),
     { when: [{ flag: "lock", eq: "picked", next: "d2_lock_won" }], next: "d2_lock_cat" },
     "lock",
