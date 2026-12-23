@@ -29,9 +29,6 @@ const nightFiles = import.meta.glob<AssetPointer>("../assets/pixel-v7/*.asset.js
 
 const dayTwoFiles = import.meta.glob<AssetPointer>("../assets/pixel-v8/*.asset.json", { eager: true, import: "default" });
 
-// Hand-drawn outfits kept in the repository itself, so they need no CDN.
-const sashaDayFiles = import.meta.glob<string>("../assets/sasha-day/*.svg", { eager: true, query: "?url", import: "default" });
-
 function indexByName(files: Record<string, AssetPointer>): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [path, pointer] of Object.entries(files)) {
@@ -41,8 +38,19 @@ function indexByName(files: Record<string, AssetPointer>): Record<string, string
   return out;
 }
 
-export const SPRITE_URLS = { ...indexByName(spriteFiles), ...indexByName(renewedFiles), ...indexByName(refinedFiles), ...indexByName(pixelFiles), ...indexByName(sceneFiles), ...indexByName(nightFiles), ...indexByName(dayTwoFiles), ...Object.fromEntries(Object.entries(sashaDayFiles).map(([path, url]) => [path.split("/").pop()?.replace(".svg", "") ?? path, url])) };
+export const SPRITE_URLS = { ...indexByName(spriteFiles), ...indexByName(renewedFiles), ...indexByName(refinedFiles), ...indexByName(pixelFiles), ...indexByName(sceneFiles), ...indexByName(nightFiles), ...indexByName(dayTwoFiles) };
 export const BG_URLS = { ...indexByName(bgFiles), ...indexByName(pixelFiles), ...indexByName(dayTwoFiles) };
+
+// His grey hoodie on day two is the hoodie picture already drawn for the game.
+for (const face of ["", "-happy", "-thinking"]) {
+  const url = SPRITE_URLS[`sasha-day-hoodie${face}`];
+  if (url) SPRITE_URLS[`sasha-day-grey${face}`] ??= url;
+}
+
+/** An outfit without its own picture yet is shown in the hoodie, so he never drops to the blocky fallback. */
+export function withPicture(name: string): string {
+  return SPRITE_URLS[name] ? name : name.replace(/^sasha-day-(zip|bomber)/, "sasha-day-hoodie");
+}
 
 /** Full-frame illustration for a story moment, or undefined when it has no picture. */
 export function sceneUrl(scene: string): string | undefined {

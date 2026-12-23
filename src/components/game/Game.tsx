@@ -25,7 +25,7 @@ import {
 } from "@/game/save";
 import { ACTS, GAME_TITLE, LAMP_FLICKER, LOCATIONS, SCENE_ACTIONS, SHOP_ITEMS, type Prop, type Speaker, type Stage, type StoryNode } from "@/game/story";
 import { cn } from "@/lib/utils";
-import { SPRITE_URLS } from "@/game/assets";
+import { SPRITE_URLS, withPicture } from "@/game/assets";
 import { FallbackCat, FallbackDuo, FallbackPerson, FallbackProp, Icon, ItemIcon } from "./PixelArt";
 import { Backdrop, Sprite } from "./Sprite";
 import { Atmosphere } from "./Atmosphere";
@@ -228,7 +228,7 @@ function Cast({ stage, speaker, mode, talking, onPet }: { stage: Stage; speaker:
           className={cn("scene-person h-full w-[43%] max-w-[360px] transition-[filter]", dim("sasha"))}
         >
           <Sprite
-            name={stage.sprite?.sasha ?? (stage.wear ? `sasha-home-${stage.wear.sasha}` : `sasha-${stage.sasha}`)}
+            name={stage.sprite?.sasha ? withPicture(stage.sprite.sasha) : (stage.wear ? `sasha-home-${stage.wear.sasha}` : `sasha-${stage.sasha}`)}
             alt={sashaName}
             fallback={<FallbackPerson who="sasha" emo={stage.sasha} label={sashaName} />}
           />
