@@ -31,9 +31,9 @@ export function CatchGame({ onDone, onSkip }: { onDone?: () => void; onSkip?: ()
     if (!playing) return;
     let ticks = 0;
     const timer = window.setInterval(() => {
-      let next = fall(ref.current, level === 1 ? 1.6 : level === 2 ? 2 : 2.4);
-      const interval = level === 1 ? 18 : level === 2 ? 15 : 12;
-      const dustChance = level === 1 ? 0.3 : level === 2 ? 0.42 : 0.55;
+      let next = fall(ref.current, 1.35 + level * 0.38);
+      const interval = Math.max(8, 21 - level * 2);
+      const dustChance = Math.min(0.68, 0.22 + level * 0.095);
       if (ticks++ % interval === 0) next = drop(next, 12 + Math.random() * 76, Math.random() < dustChance ? "dust" : "key");
       commitRef.current(next);
     }, 40);
