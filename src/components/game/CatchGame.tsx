@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { CATCH_GOAL, CATCH_LIVES, catchStatus, drop, fall, moveTo, newCatch, type CatchRound } from "@/game/catch";
 import { sfx } from "@/game/audio";
+import { BG_URLS } from "@/game/assets";
 import { FallbackDuo } from "./PixelArt";
-import { Backdrop } from "./Sprite";
 
 /** «Квадратный чердак». Inside the story `onDone` moves on; from the title screen it is a free game. */
 export function CatchGame({ onDone, onSkip }: { onDone?: () => void; onSkip?: () => void }) {
@@ -14,7 +14,9 @@ export function CatchGame({ onDone, onSkip }: { onDone?: () => void; onSkip?: ()
   const status = catchStatus(round);
   const finalLevel = level === 5;
   const floorNames = ["Лестничный пролёт", "Пыльная кладовка", "Старый чердак", "Антресоль с сундуками", "Дверь под крышей"];
-  const floorHints = ["Ключи падают медленно — привыкайте к управлению.", "Пыли становится больше. Не ловите серые облака.", "Среди пыли попадаются ключи почти вперемешку.", "Ключи летят быстрее, следите за краями поля.", "Последний рывок: ловите ключи и берегите последние сердца."];
+  const floorHints = ["Разминаемся: ключи уже падают быстрее.", "В кладовке тесно — предметы появляются чаще.", "На чердаке пыль мешает видеть ключи.", "Антресоль: быстрый поток и мало передышек.", "Под самой крышей — максимальная скорость."];
+  const floorBackgrounds = ["stairs", "living", "attic", "morning", "roof"] as const;
+  const floorBackground = BG_URLS[floorBackgrounds[level - 1]];
 
   const commit = (next: CatchRound) => {
     const before = ref.current;
@@ -31,9 +33,10 @@ export function CatchGame({ onDone, onSkip }: { onDone?: () => void; onSkip?: ()
     if (!playing) return;
     let ticks = 0;
     const timer = window.setInterval(() => {
-      let next = fall(ref.current, 1.35 + level * 0.38);
-      const interval = Math.max(8, 21 - level * 2);
-      const dustChance = Math.min(0.68, 0.22 + level * 0.095);
+      const fallSpeed = [2.0, 2.5, 3.1, 3.8, 4.6][level - 1];
+      const interval = [17, 14, 11, 8, 6][level - 1];
+      const dustChance = [0.12, 0.22, 0.32, 0.43, 0.54][level - 1];
+      let next = fall(ref.current, fallSpeed);
       if (ticks++ % interval === 0) next = drop(next, 12 + Math.random() * 76, Math.random() < dustChance ? "dust" : "key");
       commitRef.current(next);
     }, 40);
@@ -79,7 +82,20 @@ export function CatchGame({ onDone, onSkip }: { onDone?: () => void; onSkip?: ()
         }}
         tabIndex={0}
       >
-        <Backdrop id="attic" />
+        <div className="absolute inset-0 bg-[#21102f]">
+          {floorBackground ? (
+            <img
+              key={floorBackgrounds[level - 1]}
+              src={floorBackground}
+              alt=""
+              aria-hidden="true"
+              draggable={false}
+              className="pixelated h-full w-full object-cover"
+            />
+          ) : null}
+          <div className="absolute inset-0 bg-[#170b26]/35" />
+          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#170b26]/55" />
+        </div>
         {round.items.map((item) => (
           <span
             key={item.id}
