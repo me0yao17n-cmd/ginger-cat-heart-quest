@@ -360,7 +360,8 @@ function Play({
   // A full-frame illustration replaces the cast; if it cannot load, the cast is drawn instead.
   const [failedScene, setFailedScene] = useState<string | null>(null);
   const [exploring, setExploring] = useState(false);
-  const canExplore = ["living", "home", "kitchen", "bedroom", "morning", "stairs", "attic"].includes(node.bg);
+  const canExplore = ["living", "home", "kitchen", "bedroom", "morning", "stairs", "attic"].includes(node.bg) && !["sparks", "lock", "basket", "card", "end"].includes(node.kind);
+  const exploreSprite = stage.sprite?.alina ?? (stage.home ? `alina-home-${stage.wear?.alina ?? "hoodie"}` : "alina-home-hoodie");
   const scene = stage.scene && failedScene !== stage.scene ? stage.scene : undefined;
   const sceneFailed = useCallback(() => setFailedScene(stage.scene ?? null), [stage.scene]);
   const name = speaker === "cat" ? state.flags["catName"] ?? "Рыжий кот" : speakerName(speaker, mode);
@@ -398,7 +399,7 @@ function Play({
         </div>
       </div>
       {exploring ? (
-        <ApartmentExplore onClose={() => setExploring(false)} />
+        <ApartmentExplore onClose={() => setExploring(false)} spriteName={exploreSprite} />
       ) : (
       <>
       {node.kind === "sparks" ? (
