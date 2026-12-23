@@ -147,7 +147,7 @@ export function ApartmentExplore({ onClose, spriteName }: { onClose: () => void;
           <image href={apartmentMap} x="0" y="0" width="800" height="600" preserveAspectRatio="none" />
           <rect x="8" y="8" width="784" height="584" fill="none" stroke="#bd8eb7" strokeWidth="5" opacity=".8" />
           {DOORS.map(door => (
-            <g key={door.id} onClick={() => { setPos({ x: door.x - 35, y: door.y }); setActive(door.id); }} style={{ cursor: "pointer" }}>
+            <g key={door.id} onClick={() => { setPos({ x: door.x - 35, y: door.y }); }} style={{ cursor: "pointer" }}>
               <rect x={door.x - 19} y={door.y - 18} width="38" height="36" rx="3" fill={openDoors.includes(door.id) ? "#f2a5d0" : "#302038"} stroke="#f3b7dc" strokeWidth="2" opacity=".92" />
               <path d={openDoors.includes(door.id) ? `M${door.x-11} ${door.y+12}v-24h17v24` : `M${door.x-12} ${door.y-13}h24v26h-24z`} fill="none" stroke="#ffe0f2" strokeWidth="2" />
               <circle cx={door.x + 7} cy={door.y} r="2" fill="#ffe3a8" />
@@ -155,7 +155,7 @@ export function ApartmentExplore({ onClose, spriteName }: { onClose: () => void;
             </g>
           ))}
           {SEARCH_SPOTS.map(spot => (
-            <g key={spot.id} onClick={() => { setPos({ x: spot.x - 35, y: spot.y }); setActive(spot.id); }} style={{ cursor: "pointer" }}>
+            <g key={spot.id} onClick={() => { setPos({ x: spot.x - 35, y: spot.y }); }} style={{ cursor: "pointer" }}>
               <circle cx={spot.x} cy={spot.y} r="13" fill={searched.includes(spot.id) ? "#6d5a78" : "#f2a4d1"} opacity=".85" stroke="#ffe4f5" strokeWidth="2" strokeDasharray="3 3" />
               <text x={spot.x} y={spot.y+5} textAnchor="middle" fontSize="13" fill="#2a1733">{searched.includes(spot.id) ? "✓" : "?"}</text>
             </g>
