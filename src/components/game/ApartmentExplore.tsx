@@ -9,9 +9,9 @@ type SearchSpot = { id: string; x: number; y: number; label: string; result: str
 const W = 800;
 const H = 600;
 const DOORS: Door[] = [
-  { id: "bedroom", x: 688, y: 430, label: "Дверь в спальню", room: "СПАЛЬНЯ", locked: true },
-  { id: "bathroom", x: 510, y: 180, label: "Дверь в ванную", room: "ВАННАЯ" },
-  { id: "conservatory", x: 92, y: 245, label: "Дверь в оранжерею", room: "ОРАНЖЕРЕЯ" },
+  { id: "bedroom", x: 580, y: 345, label: "Дверь в спальню", room: "СПАЛЬНЯ", locked: true },
+  { id: "bathroom", x: 565, y: 180, label: "Дверь в ванную", room: "ВАННАЯ" },
+  { id: "conservatory", x: 290, y: 260, label: "Дверь в оранжерею", room: "ОРАНЖЕРЕЯ" },
 ];
 const SEARCH_SPOTS: SearchSpot[] = [
   { id: "plant", x: 470, y: 112, label: "Большой цветочный горшок", result: "Под листьями что-то блеснуло. Ты нашла маленький розовый ключ!", item: "key" },
@@ -145,7 +145,7 @@ export function ApartmentExplore({ onClose, spriteName }: { onClose: () => void;
       </div>
       <div className="relative mx-auto w-full overflow-hidden border-[3px] border-[#9b78a8] bg-[#21172c] shadow-[0_8px_0_#100818]">
         <svg viewBox="0 0 800 600" role="img" aria-label="Квартира с гостиной, кухней, спальней, ванной и оранжереей" className="block h-auto w-full select-none">
-          <image href={apartmentMap} x="0" y="0" width="800" height="600" preserveAspectRatio="none" />
+          <image href={apartmentMap} x="0" y="0" width="800" height="600" preserveAspectRatio="none" style={{ imageRendering: "pixelated" }} />
           <rect x="8" y="8" width="784" height="584" fill="none" stroke="#bd8eb7" strokeWidth="5" opacity=".8" />
           {DOORS.map(door => (
             <g key={door.id} onClick={() => { setPos({ x: door.x - 35, y: door.y }); }} style={{ cursor: "pointer" }}>
