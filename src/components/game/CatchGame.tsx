@@ -12,7 +12,9 @@ export function CatchGame({ onDone, onSkip }: { onDone?: () => void; onSkip?: ()
   const [level, setLevel] = useState(1);
   const ref = useRef(round);
   const status = catchStatus(round);
-  const finalLevel = level === 3;
+  const finalLevel = level === 5;
+  const floorNames = ["Лестничный пролёт", "Пыльная кладовка", "Старый чердак", "Антресоль с сундуками", "Дверь под крышей"];
+  const floorHints = ["Ключи падают медленно — привыкайте к управлению.", "Пыли становится больше. Не ловите серые облака.", "Среди пыли попадаются ключи почти вперемешку.", "Ключи летят быстрее, следите за краями поля.", "Последний рывок: ловите ключи и берегите последние сердца."];
 
   const commit = (next: CatchRound) => {
     const before = ref.current;
@@ -58,11 +60,11 @@ export function CatchGame({ onDone, onSkip }: { onDone?: () => void; onSkip?: ()
   return (
     <section className="space-y-3" aria-label="Квадратный чердак">
       <p className="text-xl leading-6 text-muted-foreground">
-        <span className="text-neon-cyan">Этаж {level} из 3.</span> Води пальцем по полю: лови <span className="text-spark">ключи</span> и уворачивайся от пыли.
+        <span className="text-neon-cyan">Этаж {level} из 5.</span> Води пальцем по полю: лови <span className="text-spark">ключи</span> и уворачивайся от пыли. Каждый этаж сложнее.
       </p>
       <div className="flex items-center justify-between font-pixel text-[10px] text-neon-cyan">
         <span role="status">Ключи: {round.caught} из {CATCH_GOAL}</span>
-        <span className="text-muted-foreground">Этаж {level}/3</span>
+        <span className="text-muted-foreground">{floorNames[level - 1]} · {level}/5</span>
         <span aria-label={`Осталось попыток: ${round.lives}`} className="text-base text-primary">
           {"♥".repeat(Math.max(0, round.lives))}{"♡".repeat(CATCH_LIVES - Math.max(0, round.lives))}
         </span>
