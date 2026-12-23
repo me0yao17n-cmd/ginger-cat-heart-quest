@@ -1,0 +1,14 @@
+import type { BgId } from "@/game/story";
+
+export function Atmosphere({ bg, motion, flicker }: { bg: BgId; motion: boolean; flicker?: boolean }) {
+  const outside = bg === "parking" || bg === "yard";
+  return <div aria-hidden="true" className="atmosphere pointer-events-none absolute inset-0" data-weather={outside ? "snow" : "warm"}>
+    {outside ? <div className="snow-layer" data-moving={motion}>
+      {Array.from({ length: 24 }, (_, i) => <i key={i} style={{ left: `${(i * 37) % 100}%`, top: `${(i * 23) % 100}%`, animationDelay: `${-i * 0.7}s`, animationDuration: `${6 + i % 5}s`, width: i % 3 ? 2 : 4, height: i % 3 ? 2 : 4 }} />)}
+    </div> : <div className="room-light" />}
+    {/* The yard lamp sits at the top left of the painted yard. */}
+    {bg === "yard" ? <i data-testid="lamp" data-flicker={Boolean(flicker)} className="yard-lamp" /> : null}
+    {bg === "kitchen" ? <i className="fridge-glow" /> : null}
+    {bg === "parking" ? <i className="headlights" /> : null}
+  </div>;
+}

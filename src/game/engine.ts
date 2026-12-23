@@ -1,0 +1,124 @@
+import { ALINA_WEAR, NODES, SASHA_WEAR, SHOP_ITEMS, START_ID, type AlinaWear, type Flags, type Prop, type SashaWear, type Stage, type StoryNode } from "./story";
+
+export interface GameState {
+  nodeId: string;
+  flags: Flags;
+  sparks: number;
+  basket: string[];
+}
+
+const NODE_MAP = new Map(NODES.map((node) => [node.id, node]));
+
+export function hasNode(id: string): boolean {
+  return NODE_MAP.has(id);
+}
+
+export function getNode(id: string): StoryNode {
+  const node = NODE_MAP.get(id) ?? NODE_MAP.get(START_ID);
+  if (!node) throw new Error("Story has no start node");
+  return node;
+}
+
+export function startState(): GameState {
+  return { nodeId: START_ID, flags: {}, sparks: 0, basket: [] };
+}
+
+export function resolveNext(node: StoryNode, flags: Flags): string | undefined {
+  for (const cond of node.when ?? []) {
+    if (flags[cond.flag] === cond.eq) return cond.next;
+  }
+  return node.next;
+}
+
+const BED_PROPS: Record<string, Prop> = { window: "bed-window", sofa: "bed-sofa", box: "bed-box" };
+const BAG_PROPS: Record<string, Prop> = { sasha: "bags-sasha", both: "bags-both" };
+const GARLAND_PROPS: Record<string, Prop> = { lit: "garland-lit", dim: "garland-dim" };
+
+/** Night clothes the player picked; before the choice it is the AC/DC shirt and the grey pajamas. */
+export function wearOf(flags: Flags): { alina: AlinaWear; sasha: SashaWear } {
+  return {
+    alina: ALINA_WEAR.find((wear) => wear === flags["alinaWear"]) ?? "acdc",
+    sasha: SASHA_WEAR.find((wear) => wear === flags["sashaWear"]) ?? "grey",
+  };
+}
+
+/**
+ * What a scene shows once earlier choices are taken into account: the cat bed stays where it was
+ * put, whoever took the grocery bags still has them in the yard, the garland over the door is as
+ * the player left it, and at night both wear what was picked for them.
+ */
+export function stageFor(node: StoryNode, flags: Flags): Stage {
+  if (node.kind === "card") return node.stage;
+  const wear = wearOf(flags);
+  if (node.stage.scene) {
+    return node.stage.scene === "sleep" ? { ...node.stage, scene: `sleep-${wear.alina}-${wear.sasha}` } : node.stage;
+  }
+  const stage: Stage = node.stage.home ? { ...node.stage, wear } : node.stage;
+  const props: Prop[] = [];
+  const bed = node.bg === "living" ? BED_PROPS[flags["bedSpot"] ?? ""] : undefined;
+  if (bed) props.push(bed);
+  const hasPeople = Boolean(stage.alina || stage.sasha || stage.duo);
+  const bags = node.bg === "yard" && hasPeople ? BAG_PROPS[flags["bags"] ?? ""] : undefined;
+  if (bags) props.push(bags);
+  const garland = node.bg === "yard" ? GARLAND_PROPS[flags["garland"] ?? ""] : undefined;
+  if (garland) props.push(garland);
+  return props.length > 0 ? { ...stage, props } : stage;
+}
+
+/** Moves to the next line. Choices, the basket quest, the spark game and the ending need their own action. */
+export function advance(state: GameState): GameState {
+  const node = getNode(state.nodeId);
+  if (node.choices || node.kind === "basket" || node.kind === "sparks" || node.kind === "end") return state;
+  const next = resolveNext(node, state.flags);
+  return next ? { ...state, nodeId: next } : state;
+}
+
+export function choose(state: GameState, index: number): GameState {
+  const choice = getNode(state.nodeId).choices?.[index];
+  if (!choice) return state;
+  return {
+    ...state,
+    nodeId: choice.next,
+    flags: { ...state.flags, ...choice.set },
+    sparks: state.sparks + (choice.sparks ?? 0),
+  };
+}
+
+export function pickItem(state: GameState, itemId: string): GameState {
+  if (getNode(state.nodeId).kind !== "basket") return state;
+  if (state.basket.includes(itemId) || !SHOP_ITEMS.some((item) => item.id === itemId)) return state;
+  return { ...state, basket: [...state.basket, itemId] };
+}
+
+/** The basket is ready once every item from the shopping list is in it. */
+export function basketDone(basket: string[]): boolean {
+  return SHOP_ITEMS.filter((item) => item.required).every((item) => basket.includes(item.id));
+}
+
+export function checkout(state: GameState): GameState {
+  const node = getNode(state.nodeId);
+  if (node.kind !== "basket" || !basketDone(state.basket)) return state;
+  const flags = { ...state.flags, catFood: state.basket.includes("catfood") ? "yes" : "no" };
+  const next = resolveNext(node, flags);
+  return next ? { ...state, flags, nodeId: next } : state;
+}
+
+/**
+ * Ends the spark game inside the story. Each star is one spark for the couple; with no stars the
+ * garland stays dark and the story goes on with the cat's single light.
+ */
+export function finishSparks(state: GameState, stars: number): GameState {
+  const node = getNode(state.nodeId);
+  if (node.kind !== "sparks") return state;
+  const won = Math.max(0, Math.min(3, Math.floor(stars)));
+  const flags = { ...state.flags, garland: won > 0 ? "lit" : "dim" };
+  const next = resolveNext(node, flags);
+  return next ? { ...state, flags, sparks: state.sparks + won, nodeId: next } : state;
+}
+
+/** The name of the ending, by how many sparks the couple collected. */
+export function endingTitle(sparks: number): string {
+  if (sparks >= 11) return "Дом, где искрит";
+  if (sparks >= 6) return "Тёплый дом";
+  return "Дом, который только начинается";
+}

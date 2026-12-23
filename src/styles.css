@@ -1,0 +1,357 @@
+/*
+ * Tailwind v4 entry: config lives here, with no tailwind.config.js or PostCSS plugin.
+ * - Keep every @import in this top block, above @theme and the rest of the file. Install an
+ *   npm package before @importing its CSS. Never @import a remote URL (web fonts, CDN CSS): the
+ *   build resolves @import from the filesystem. Load those with a <link> in the head() of
+ *   src/routes/__root.tsx and name the family in a --font-* token in @theme inline below.
+ */
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Design system definition.
+ *
+ * The design lives in this file: oklch color tokens on the shadcn variables
+ * (--background, --foreground, --primary, --secondary, --muted, --accent, ...) plus
+ * new tokens as needed, font tokens, and custom styles and animations.
+ * --popover colours dropdown, select, menu and popover panels and follows --card;
+ * --accent colours their highlighted item.
+ *
+ * The @theme inline block maps CSS custom properties to Tailwind utility
+ * classes (e.g. --color-primary -> bg-primary, text-primary).
+ *
+ * The :root and .dark blocks define the actual color values using oklch.
+ * All colors MUST use oklch format.
+ *
+ * To add a new semantic color:
+ * 1. Add the variable to :root (light value) and .dark (dark value)
+ * 2. Register it in @theme inline as --color-<name>: var(--<name>)
+ */
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-night: var(--night);
+  --color-lilac: var(--lilac);
+  --color-neon-pink: var(--neon-pink);
+  --color-neon-cyan: var(--neon-cyan);
+  --color-spark: var(--spark);
+  --font-pixel: "Press Start 2P", "Handjet", ui-monospace, monospace;
+  --font-body: "Handjet", "Press Start 2P", ui-monospace, monospace;
+  --shadow-pixel: var(--shadow-pixel);
+  --shadow-neon: var(--glow-neon);
+}
+
+/* Night-neon palette: lilac-grey, deep purple, soft pink. The game is always dark. */
+:root {
+  color-scheme: dark;
+  --radius: 0rem;
+  --background: oklch(0.17 0.05 300);
+  --foreground: oklch(0.95 0.02 320);
+  --card: oklch(0.23 0.07 300);
+  --card-foreground: oklch(0.95 0.02 320);
+  --popover: var(--card);
+  --popover-foreground: var(--card-foreground);
+  --primary: oklch(0.8 0.11 350);
+  --primary-foreground: oklch(0.2 0.07 310);
+  --secondary: oklch(0.36 0.08 300);
+  --secondary-foreground: oklch(0.95 0.02 320);
+  --muted: oklch(0.3 0.05 300);
+  --muted-foreground: oklch(0.76 0.04 305);
+  --accent: oklch(0.44 0.11 310);
+  --accent-foreground: oklch(0.97 0.02 320);
+  --destructive: oklch(0.65 0.2 20);
+  --destructive-foreground: oklch(0.98 0.01 320);
+  --border: oklch(0.66 0.05 305);
+  --input: oklch(0.36 0.08 300);
+  --ring: oklch(0.85 0.14 200);
+  --chart-1: oklch(0.8 0.11 350);
+  --chart-2: oklch(0.85 0.14 200);
+  --chart-3: oklch(0.66 0.05 305);
+  --chart-4: oklch(0.74 0.24 340);
+  --chart-5: oklch(0.86 0.13 90);
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+
+  --night: oklch(0.12 0.05 295);
+  --lilac: oklch(0.66 0.05 305);
+  --neon-pink: oklch(0.74 0.24 340);
+  --neon-cyan: oklch(0.85 0.14 200);
+  --spark: oklch(0.9 0.12 350);
+  --shadow-pixel: 4px 4px 0 0 var(--night);
+  --glow-neon: 0 0 12px oklch(0.74 0.24 340 / 0.7), 0 0 2px oklch(0.74 0.24 340);
+  --text-glow: 3px 3px 0 var(--night), 0 0 18px oklch(0.74 0.24 340 / 0.9);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+  }
+}
+
+body {
+  font-family: var(--font-body);
+  font-weight: 500;
+  overscroll-behavior: none;
+}
+
+@utility pixelated {
+  image-rendering: pixelated;
+}
+
+/* One continuous night-lit scene: portraits meet the dialogue rather than a frame. */
+.game-scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  background: linear-gradient(to bottom, transparent 65%, color-mix(in oklch, var(--background) 35%, transparent) 88%, var(--background));
+}
+.scene-cast {
+  filter: saturate(0.85);
+  z-index: 1;
+}
+.scene-person, .scene-duo {
+  mask-image: linear-gradient(to bottom, var(--foreground) 85%, transparent);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.scene-standing {
+  margin-bottom: 5%;
+  filter: drop-shadow(0 5px 3px color-mix(in oklch, var(--night) 65%, transparent));
+}
+.scene-cat {
+  filter: drop-shadow(0 3px 2px var(--night));
+}
+.dialogue-area, .title-copy {
+  background: linear-gradient(var(--background), color-mix(in oklch, var(--card) 40%, var(--background)));
+}
+.dialogue-box {
+  background: color-mix(in oklch, var(--card) 65%, var(--background));
+  border-left: 2px solid color-mix(in oklch, var(--primary) 60%, transparent);
+}
+.chocolate-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.25rem;
+  width: 3.5rem;
+  border: 2px solid var(--primary);
+  background: var(--secondary);
+  color: var(--primary);
+  font-family: var(--font-body);
+  font-weight: 700;
+}
+
+@utility text-glow {
+  text-shadow: var(--text-glow);
+}
+
+/* Chunky pixel frame: hard border, hard offset shadow, no rounding. */
+@utility pixel-frame {
+  border: 3px solid var(--border);
+  box-shadow: var(--shadow-pixel);
+}
+
+@utility pixel-btn {
+  border: 3px solid var(--night);
+  box-shadow:
+    inset -3px -3px 0 0 oklch(0 0 0 / 0.25),
+    inset 3px 3px 0 0 oklch(1 0 0 / 0.25),
+    var(--shadow-pixel);
+  transition: transform 60ms steps(2);
+  &:active:not(:disabled) {
+    transform: translate(3px, 3px);
+    box-shadow:
+      inset -3px -3px 0 0 oklch(0 0 0 / 0.25),
+      inset 3px 3px 0 0 oklch(1 0 0 / 0.25);
+  }
+  &:focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+  &:disabled {
+    opacity: 0.55;
+  }
+}
+
+/* Fallback scenery, shown under the painted backgrounds and instead of them if they fail. */
+@utility scene-title {
+  background:
+    radial-gradient(circle at 78% 10%, var(--spark) 0 14px, transparent 15px),
+    linear-gradient(to bottom, oklch(0.22 0.09 295) 0%, oklch(0.36 0.12 320) 62%, var(--night) 62%);
+}
+@utility scene-flat {
+  background:
+    linear-gradient(var(--night), var(--night)) 50% 14% / 56% 26% no-repeat,
+    linear-gradient(to bottom, oklch(0.5 0.05 305) 0 62%, oklch(0.33 0.06 320) 62%);
+}
+@utility scene-shop {
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 34px, var(--night) 34px 40px) 50% 0 / 100% 58% no-repeat,
+    linear-gradient(to bottom, oklch(0.42 0.1 300) 0 62%, oklch(0.7 0.07 305) 62%);
+}
+@utility scene-yard {
+  background:
+    radial-gradient(circle at 30% 30%, oklch(0.74 0.24 340 / 0.6) 0 10px, transparent 60px),
+    linear-gradient(to bottom, oklch(0.2 0.09 290) 0 62%, oklch(0.16 0.07 300) 62%);
+}
+
+@keyframes pop-in {
+  0% { transform: translateY(10px); }
+  60% { transform: translateY(-4px); }
+  100% { transform: translateY(0); }
+}
+@keyframes spark-fly {
+  0% { transform: translateY(12px) scale(0.4); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translateY(-46px) scale(1.2); opacity: 0; }
+}
+@keyframes blink {
+  50% { opacity: 0; }
+}
+@utility anim-pop {
+  animation: pop-in 220ms steps(4) both;
+}
+@utility anim-spark {
+  animation: spark-fly 1100ms steps(8) infinite both;
+}
+@utility anim-blink {
+  animation: blink 900ms steps(1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .anim-pop, .anim-spark, .anim-blink {
+    animation: none;
+  }
+}
+
+/* Scene sprites use the same small source grid as the painted world. */
+.scene-person > img, .scene-duo > img { width: auto; height: 100%; max-width: 100%; object-fit: contain; object-position: bottom; }
+.scene-alina { margin-right: -3%; }
+.game-scene { isolation: isolate; }
+.atmosphere { z-index: 3; }
+.atmosphere[data-weather="snow"] { background: linear-gradient(120deg, color-mix(in oklch, var(--neon-cyan) 6%, transparent), transparent 55%, color-mix(in oklch, var(--primary) 9%, transparent)); }
+.room-light { position: absolute; inset: 0; background: radial-gradient(ellipse at 80% 10%, color-mix(in oklch, var(--primary) 12%, transparent), transparent 65%); mix-blend-mode: screen; }
+.snow-layer { position: absolute; inset: 0; overflow: hidden; }
+.snow-layer i { position: absolute; display: block; background: var(--foreground); opacity: .65; }
+.snow-layer[data-moving="true"] i { animation: snow-fall 8s linear infinite; }
+@keyframes snow-fall { from { transform: translate(0, -240px); } to { transform: translate(36px, 280px); } }
+.toolbar-btn { display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border: 2px solid var(--secondary); background: var(--card); color: var(--primary); box-shadow: 0 3px 0 var(--night); cursor: pointer; }
+.toolbar-btn:active { transform: translateY(2px); }
+.toolbar-btn:focus-visible, .menu-choice:focus-visible { outline: 2px solid var(--neon-cyan); outline-offset: 3px; }
+.game-modal { width: calc(100% - 24px); max-width: 480px; max-height: calc(100dvh - 24px); overflow-y: auto; border: 3px solid var(--primary); border-radius: 0; padding: 22px 18px; background: var(--background); box-shadow: 6px 6px 0 var(--night), 0 0 45px color-mix(in oklch, var(--primary) 12%, transparent); }
+.game-modal > button:last-child { min-width: 32px; min-height: 32px; display: flex; justify-content: center; align-items: center; }
+.setting-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--secondary); cursor: pointer; }
+.menu-choice { min-height: 44px; border: 2px solid var(--secondary); background: var(--card); padding: 6px; color: var(--foreground); font: 600 20px var(--font-body); cursor: pointer; }
+.menu-choice[aria-pressed="true"] { border-color: var(--primary); background: var(--secondary); color: var(--primary); }
+.spark-board { background: radial-gradient(ellipse at 50% 20%, var(--secondary), var(--night)); transition: background 400ms; }
+.spark-board[data-lit="true"] { background: radial-gradient(ellipse at 50% 20%, var(--accent), var(--background)); }
+.fairy-wire { position: absolute; display: flex; justify-content: space-evenly; inset: 8px 0 auto; height: 30px; border-top: 2px solid var(--muted); }
+.fairy-wire i { width: 8px; height: 12px; background: var(--muted); }
+.fairy-wire i[data-lit="true"] { background: var(--primary); box-shadow: 0 0 14px var(--primary); }
+/* A spark shrinks as its time runs out, so the player sees how long is left. */
+.spark-target { animation: spark-life 1.6s linear forwards; filter: drop-shadow(0 0 6px currentColor); cursor: pointer; }
+.spark-target[data-kind="cold"] > svg { transform: rotate(45deg); }
+@keyframes spark-life { from { scale: 1.15; opacity: 1; } 80% { opacity: 1; } to { scale: 0.5; opacity: 0.35; } }
+[data-motion="false"] .anim-spark, [data-motion="false"] .anim-blink { animation: none; }
+@media (prefers-reduced-motion: reduce) { .snow-layer i, .spark-target, .anim-spark, .anim-blink { animation: none !important; } }
+
+
+/* ── Full-frame illustrations and their light, looping life ── */
+.scene-cg { animation: cg-in 1200ms steps(8) both; }
+@keyframes cg-in { from { opacity: 0; scale: 1.08; } to { opacity: 1; scale: 1; } }
+.scene-fx { z-index: 3; overflow: hidden; }
+.scene-glow { position: absolute; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; mix-blend-mode: screen; opacity: 0.55; background: radial-gradient(circle, color-mix(in oklch, var(--neon-pink) 55%, transparent), transparent 68%); }
+.scene-glow[data-tone="warm"] { background: radial-gradient(circle, color-mix(in oklch, var(--chart-5) 40%, transparent), transparent 68%); }
+.scene-glow[data-tone="cyan"] { background: radial-gradient(circle, color-mix(in oklch, var(--neon-cyan) 45%, transparent), transparent 68%); }
+.scene-fx[data-moving="true"] .scene-glow { animation: glow-pulse 3.6s steps(6) infinite alternate; }
+@keyframes glow-pulse { from { opacity: 0.3; scale: 0.92; } to { opacity: 0.85; scale: 1.08; } }
+.scene-twinkle { position: absolute; translate: -50% -50%; opacity: 0.8; filter: drop-shadow(0 0 3px var(--neon-pink)); }
+.scene-fx[data-moving="true"] .scene-twinkle { animation: twinkle 2.6s steps(4) infinite; }
+@keyframes twinkle { 0%, 100% { opacity: 0; scale: 0.4; } 45%, 60% { opacity: 1; scale: 1.2; } }
+.scene-sleep { position: absolute; display: flex; gap: 3px; text-shadow: 1px 1px 0 var(--night); }
+.scene-sleep b { opacity: 0.8; }
+.scene-fx[data-moving="true"] .scene-sleep b { opacity: 0; animation: sleep-rise 3.2s steps(8) infinite; }
+.scene-sleep b:nth-child(2) { animation-delay: 0.9s !important; }
+.scene-sleep b:nth-child(3) { animation-delay: 1.8s !important; }
+@keyframes sleep-rise { 0% { opacity: 0; translate: 0 6px; } 30% { opacity: 1; } 100% { opacity: 0; translate: 6px -22px; } }
+
+/* ── Sprites that feel alive: breathing, a little bounce while speaking ── */
+.scene-person > img, .scene-duo > img, .scene-cat img, .scene-cat svg { transform-origin: 50% 100%; animation: breathe 3.4s steps(3) infinite alternate; }
+.scene-person:nth-child(2) > img { animation-delay: -1.7s; }
+.scene-cat img, .scene-cat svg { animation-duration: 2.2s; }
+.scene-person[data-talking="true"] > img, .scene-cat[data-talking="true"] img { animation: talk 280ms steps(2) infinite alternate; }
+@keyframes breathe { from { transform: scaleY(1); } to { transform: scaleY(1.014); } }
+@keyframes talk { from { transform: translateY(0); } to { transform: translateY(-1.6%); } }
+.scene-prop { z-index: 1; filter: saturate(0.85) drop-shadow(0 3px 2px color-mix(in oklch, var(--night) 70%, transparent)); animation: pop-in 260ms steps(4) both; }
+
+/* The grocery bags hang at the very bottom of the sprite: lift it so they stay in view. */
+.scene-person[data-emo="bags"] { translate: 0 -8%; mask-image: linear-gradient(to bottom, var(--foreground) 94%, transparent); }
+
+/* ── Lights painted into the rooms ── */
+.yard-lamp, .fridge-glow, .headlights { position: absolute; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; mix-blend-mode: screen; }
+.yard-lamp { left: 15%; top: 18%; width: 34%; opacity: 0.5; background: radial-gradient(circle, color-mix(in oklch, var(--neon-pink) 70%, transparent), transparent 66%); }
+.yard-lamp[data-flicker="true"] { animation: lamp-flicker 2.3s steps(1) infinite; }
+@keyframes lamp-flicker { 0%, 100% { opacity: 0.75; } 12% { opacity: 0.1; } 18% { opacity: 0.8; } 24% { opacity: 0.15; } 31%, 58% { opacity: 0.85; } 62% { opacity: 0.05; } 70% { opacity: 0.6; } 76% { opacity: 0.2; } 83% { opacity: 0.8; } }
+.fridge-glow { left: 85%; top: 46%; width: 44%; background: radial-gradient(circle, color-mix(in oklch, var(--neon-cyan) 45%, transparent), transparent 66%); animation: glow-pulse 2.8s steps(5) infinite alternate; }
+.headlights { left: 33%; top: 68%; width: 30%; background: radial-gradient(circle, color-mix(in oklch, var(--chart-5) 45%, transparent), transparent 62%); animation: glow-pulse 3.2s steps(5) infinite alternate; }
+
+[data-motion="false"] :is(.scene-cg, .scene-person > img, .scene-duo > img, .scene-cat img, .scene-cat svg, .scene-prop, .yard-lamp, .fridge-glow, .headlights) { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .scene-cg, .scene-glow, .scene-twinkle, .scene-sleep b, .scene-person > img, .scene-duo > img, .scene-cat img, .scene-cat svg, .scene-prop, .yard-lamp, .fridge-glow, .headlights { animation: none !important; }
+  .scene-sleep b { opacity: 0.8 !important; }
+}
