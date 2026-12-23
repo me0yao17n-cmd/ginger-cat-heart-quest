@@ -76,9 +76,12 @@ export function ApartmentExplore({ onClose, spriteName }: { onClose: () => void;
   const [searched, setSearched] = useState<string[]>([]);
   const [openDoors, setOpenDoors] = useState<DoorId[]>(["bedroom", "kitchen", "living"]);
   const [companion, setCompanion] = useState<Point>({ x: 425, y: 315 });
+  const [destination, setDestination] = useState<Point | null>(null);
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const positionRef = useRef(pos);
   const movementTimer = useRef<ReturnType<typeof window.setInterval> | null>(null);
 
-  useEffect(() => { setCompanion({ x: Math.max(24, pos.x - 34), y: pos.y }); }, [pos]);
+  useEffect(() => { positionRef.current = pos; setCompanion({ x: Math.max(24, pos.x - 38), y: pos.y }); }, [pos]);
 
   const room = useMemo(() => {
     if (pos.x < 330 && pos.y < 250) return "СПАЛЬНЯ";
@@ -104,6 +107,53 @@ export function ApartmentExplore({ onClose, spriteName }: { onClose: () => void;
     });
     if (dx) setFacing(dx > 0 ? 1 : -1);
   }, [openDoors]);
+
+  const setWalkTarget = useCallback((point: Point) => {
+    setDestination({
+      x: Math.max(24, Math.min(W - 24, point.x)),
+      y: Math.max(30, Math.min(H - 35, point.y)),
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!destination) return;
+    const timer = window.setInterval(() => {
+      const current = positionRef.current;
+      const dx = destination.x - current.x;
+      const dy = destination.y - current.y;
+      const distance = Math.hypot(dx, dy);
+      if (distance < 5) {
+        setDestination(null);
+        return;
+      }
+      const step = Math.min(5, distance);
+      const nx = current.x + (dx / distance) * step;
+      const ny = current.y + (dy / distance) * step;
+      const blockedFurniture = [
+        { x: 28, y: 40, w: 210, h: 150 }, { x: 250, y: 25, w: 210, h: 110 },
+        { x: 600, y: 35, w: 170, h: 220 }, { x: 70, y: 390, w: 155, h: 130 },
+        { x: 600, y: 395, w: 170, h: 140 }, { x: 225, y: 445, w: 155, h: 90 },
+      ].some(b => nx > b.x - 12 && nx < b.x + b.w + 12 && ny > b.y - 8 && ny < b.y + b.h + 8);
+      const blockedDoor = DOORS.some(d => !openDoors.includes(d.id) && nx > d.x - 20 && nx < d.x + 20 && ny > d.y - 25 && ny < d.y + 25);
+      if (blockedFurniture || blockedDoor) {
+        setDestination(null);
+        return;
+      }
+      if (dx) setFacing(dx > 0 ? 1 : -1);
+      positionRef.current = { x: nx, y: ny };
+      setPos({ x: nx, y: ny });
+    }, 30);
+    return () => window.clearInterval(timer);
+  }, [destination, openDoors]);
+
+  const handleMapTap = useCallback((event: React.MouseEvent<SVGSVGElement>) => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const rect = svg.getBoundingClientRect();
+    const x = ((event.clientX - rect.left) / rect.width) * W;
+    const y = ((event.clientY - rect.top) / rect.height) * H;
+    setWalkTarget({ x, y });
+  }, [setWalkTarget]);
 
   const startMove = useCallback((dx: number, dy: number) => {
     if (movementTimer.current) window.clearInterval(movementTimer.current);
@@ -174,11 +224,11 @@ export function ApartmentExplore({ onClose, spriteName }: { onClose: () => void;
         <button type="button" onClick={onClose} className="pixel-btn min-h-10 bg-secondary px-3 font-body text-base text-secondary-foreground">К сюжету ×</button>
       </div>
       <div className="relative mx-auto w-full overflow-hidden border-[3px] border-[#9b78a8] bg-[#21172c] shadow-[0_8px_0_#100818]">
-        <svg viewBox="0 0 800 600" role="img" aria-label="Квартира с гостиной, кухней, спальней и комнатой с коробками" className="block h-auto w-full select-none">
+        <svg ref={svgRef} onClick={handleMapTap} viewBox="0 0 800 600" role="img" aria-label="Квартира с гостиной, кухней, спальней и комнатой с коробками" className="block h-auto w-full select-none">
           <image href={apartmentMap} x="0" y="0" width="800" height="600" preserveAspectRatio="none" style={{ imageRendering: "pixelated" }} />
           <rect x="8" y="8" width="784" height="584" fill="none" stroke="#bd8eb7" strokeWidth="5" opacity=".8" />
           {DOORS.map(door => (
-            <g key={door.id} onClick={() => { setPos({ x: door.x - 35, y: door.y }); }} style={{ cursor: "pointer" }}>
+            <g key={door.id} onClick={e => { e.stopPropagation(); setWalkTarget({ x: door.x - 34, y: door.y + 28 }); }} style={{ cursor: "pointer" }}>
               <rect x={door.x - 19} y={door.y - 18} width="38" height="36" rx="3" fill={openDoors.includes(door.id) ? "#f2a5d0" : "#302038"} stroke="#f3b7dc" strokeWidth="2" opacity=".92" />
               <path d={openDoors.includes(door.id) ? `M${door.x-11} ${door.y+12}v-24h17v24` : `M${door.x-12} ${door.y-13}h24v26h-24z`} fill="none" stroke="#ffe0f2" strokeWidth="2" />
               <circle cx={door.x + 7} cy={door.y} r="2" fill="#ffe3a8" />
@@ -186,7 +236,7 @@ export function ApartmentExplore({ onClose, spriteName }: { onClose: () => void;
             </g>
           ))}
           {SEARCH_SPOTS.map(spot => (
-            <g key={spot.id} onClick={() => { setPos({ x: spot.x - 35, y: spot.y }); }} style={{ cursor: "pointer" }}>
+            <g key={spot.id} onClick={e => { e.stopPropagation(); setWalkTarget({ x: spot.x - 34, y: spot.y + 28 }); }} style={{ cursor: "pointer" }}>
               <circle cx={spot.x} cy={spot.y} r="13" fill={searched.includes(spot.id) ? "#6d5a78" : "#f2a4d1"} opacity=".85" stroke="#ffe4f5" strokeWidth="2" strokeDasharray="3 3" />
               <text x={spot.x} y={spot.y+5} textAnchor="middle" fontSize="13" fill="#2a1733">{searched.includes(spot.id) ? "✓" : "?"}</text>
             </g>
@@ -208,20 +258,16 @@ export function ApartmentExplore({ onClose, spriteName }: { onClose: () => void;
             <text x="662" y="55" fill="#fff0f8" fontSize="12">{inventory.length ? inventory.map(itemLabel).join(", ") : "Пока пусто"}</text>
           </g>
         </svg>
-        <div className="absolute bottom-2 left-2 rounded-sm border border-white/20 bg-[#160d24]/90 px-2 py-1 font-pixel text-[9px] text-white">WASD / стрелки · E — действие</div>
+        <div className="absolute bottom-2 left-2 rounded-sm border border-white/20 bg-[#160d24]/90 px-2 py-1 font-pixel text-[9px] text-white">ПАЛЕЦ / КЛИК — ИДТИ · E — действие</div>
       </div>
       <div className="min-h-16 border-2 border-secondary bg-card px-3 py-2 font-body text-base text-card-foreground" aria-live="polite">{message}</div>
-      <div className="grid grid-cols-3 gap-2">
-        <button type="button" onPointerDown={() => startMove(-12,0)} onPointerUp={stopMove} onPointerLeave={stopMove} onPointerCancel={stopMove} onContextMenu={e => e.preventDefault()} className="pixel-btn min-h-12 touch-none bg-secondary text-2xl text-secondary-foreground">←</button>
-        <div className="grid grid-rows-2 gap-1"><button type="button" onPointerDown={() => startMove(0,-12)} onPointerUp={stopMove} onPointerLeave={stopMove} onPointerCancel={stopMove} onContextMenu={e => e.preventDefault()} className="pixel-btn touch-none bg-secondary text-lg text-secondary-foreground">↑</button><button type="button" onPointerDown={() => startMove(0,12)} onPointerUp={stopMove} onPointerLeave={stopMove} onPointerCancel={stopMove} onContextMenu={e => e.preventDefault()} className="pixel-btn touch-none bg-secondary text-lg text-secondary-foreground">↓</button></div>
-        <button type="button" onPointerDown={() => startMove(12,0)} onPointerUp={stopMove} onPointerLeave={stopMove} onPointerCancel={stopMove} onContextMenu={e => e.preventDefault()} className="pixel-btn min-h-12 touch-none bg-secondary text-2xl text-secondary-foreground">→</button>
-      </div>
+      <p className="text-center font-body text-sm text-muted-foreground">Коснись любого свободного места на карте — Алина сама дойдёт туда. Нажми на дверь или предмет, чтобы подойти к нему. WASD / стрелки тоже работают.</p>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-body text-sm text-muted-foreground">Взаимодействие: {prompt}</span>
         <button type="button" onClick={interact} disabled={!nearest} className="pixel-btn min-h-11 bg-primary px-4 font-body text-base font-bold text-primary-foreground disabled:opacity-40">E · Действие</button>
       </div>
       <div className="flex flex-wrap gap-2">{inventory.map(item => <span key={item} className="pixel-btn bg-night/90 px-3 py-1 font-body text-sm text-white">✦ {itemLabel(item)}</span>)}</div>
-      <p className="text-center font-body text-sm text-muted-foreground">WASD / стрелки — ходить · E — открыть дверь или осмотреть предмет. На телефоне используй экранные стрелки и кнопку действия.</p>
+      <p className="text-center font-body text-sm text-muted-foreground">Коснись места на карте, чтобы пройти туда. Подойди к объекту и нажми «Действие». На компьютере также работают WASD и стрелки.</p>
       <span className="sr-only">{spriteName}</span>
     </section>
   );
