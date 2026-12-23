@@ -46,7 +46,8 @@ export function wearOf(flags: Flags): { alina: AlinaWear; sasha: SashaWear } {
 export function daySprites(stage: Stage, flags: Flags): { alina?: string; sasha?: string } {
   const out: { alina?: string; sasha?: string } = {};
   const alina = ALINA_DAY.find((wear) => wear === flags["alinaDay"]);
-  const sasha = SASHA_DAY.find((wear) => wear === flags["sashaDay"]);
+  const savedSashaDay = flags["sashaDay"];
+  const sasha = SASHA_DAY.find((wear) => wear === savedSashaDay) ?? (savedSashaDay === "zip" || savedSashaDay === "white" ? "hoodie" : undefined);
   if (alina && stage.alina) {
     const face = ["happy", "sparkle", "shy"].includes(stage.alina) ? "-happy" : stage.alina === ("sad" as string) ? "-sad" : "";
     out.alina = `alina-day-${alina}${face}`;
