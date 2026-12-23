@@ -9,8 +9,10 @@ export function CatchGame({ onDone, onSkip }: { onDone?: () => void; onSkip?: ()
   const [round, setRound] = useState<CatchRound>(newCatch);
   const [playing, setPlaying] = useState(false);
   const [started, setStarted] = useState(false);
+  const [level, setLevel] = useState(1);
   const ref = useRef(round);
   const status = catchStatus(round);
+  const finalLevel = level === 3;
 
   const commit = (next: CatchRound) => {
     const before = ref.current;
@@ -27,19 +29,24 @@ export function CatchGame({ onDone, onSkip }: { onDone?: () => void; onSkip?: ()
     if (!playing) return;
     let ticks = 0;
     const timer = window.setInterval(() => {
-      let next = fall(ref.current, 1.6);
-      if (ticks++ % 18 === 0) next = drop(next, 12 + Math.random() * 76, Math.random() < 0.3 ? "dust" : "key");
+      let next = fall(ref.current, level === 1 ? 1.6 : level === 2 ? 2 : 2.4);
+      const interval = level === 1 ? 18 : level === 2 ? 15 : 12;
+      const dustChance = level === 1 ? 0.3 : level === 2 ? 0.42 : 0.55;
+      if (ticks++ % interval === 0) next = drop(next, 12 + Math.random() * 76, Math.random() < dustChance ? "dust" : "key");
       commitRef.current(next);
     }, 40);
     return () => window.clearInterval(timer);
-  }, [playing]);
+  }, [playing, level]);
 
-  const start = () => {
+  const start = (nextLevel = 1) => {
+    setLevel(nextLevel);
     ref.current = newCatch();
     setRound(ref.current);
     setStarted(true);
     setPlaying(true);
   };
+
+  const continueLevel = () => start(level + 1);
 
   const follow = (event: PointerEvent<HTMLDivElement>) => {
     if (!playing) return;
@@ -51,10 +58,11 @@ export function CatchGame({ onDone, onSkip }: { onDone?: () => void; onSkip?: ()
   return (
     <section className="space-y-3" aria-label="Квадратный чердак">
       <p className="text-xl leading-6 text-muted-foreground">
-        Води пальцем по полю: лови <span className="text-spark">ключи</span> и уворачивайся от пыли.
+        <span className="text-neon-cyan">Этаж {level} из 3.</span> Води пальцем по полю: лови <span className="text-spark">ключи</span> и уворачивайся от пыли.
       </p>
       <div className="flex items-center justify-between font-pixel text-[10px] text-neon-cyan">
         <span role="status">Ключи: {round.caught} из {CATCH_GOAL}</span>
+        <span className="text-muted-foreground">Этаж {level}/3</span>
         <span aria-label={`Осталось попыток: ${round.lives}`} className="text-base text-primary">
           {"♥".repeat(Math.max(0, round.lives))}{"♡".repeat(CATCH_LIVES - Math.max(0, round.lives))}
         </span>
@@ -87,15 +95,19 @@ export function CatchGame({ onDone, onSkip }: { onDone?: () => void; onSkip?: ()
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-night/60 px-4 text-center">
             {started ? (
               <p className="font-pixel text-xs leading-5 text-primary text-glow">
-                {status === "won" ? "Замок открыт!" : "Всё в пыли… Апчхи!"}
+                {status === "won" ? (finalLevel ? "Чердак исследован!" : `Этаж ${level} пройден!`) : "Всё в пыли… Апчхи!"}
               </p>
             ) : null}
-            {onDone && status === "won" ? (
+            {status === "won" && !finalLevel ? (
+              <button type="button" className="pixel-btn bg-primary px-4 py-2 text-2xl font-bold text-primary-foreground" onClick={continueLevel}>На этаж {level + 1} →</button>
+            ) : onDone && status === "won" && finalLevel ? (
               <button type="button" className="pixel-btn bg-primary px-4 py-2 text-2xl font-bold text-primary-foreground" onClick={onDone}>Дальше</button>
+            ) : status === "won" && finalLevel ? (
+              <button type="button" className="pixel-btn bg-primary px-4 py-2 text-2xl font-bold text-primary-foreground" onClick={() => start(1)}>Сыграть снова</button>
             ) : (
-              <button type="button" className="pixel-btn bg-primary px-4 py-2 text-2xl font-bold text-primary-foreground" onClick={start}>{started ? "Ещё раз" : "Играть"}</button>
+              <button type="button" className="pixel-btn bg-primary px-4 py-2 text-2xl font-bold text-primary-foreground" onClick={() => start(level)}>{started ? "Ещё раз" : "Играть"}</button>
             )}
-            {onSkip && status !== "won" ? (
+            {onSkip && status === "lost" ? (
               <button type="button" className="pixel-btn bg-secondary px-4 py-2 text-xl font-bold text-secondary-foreground" onClick={onSkip}>Пусть кот поможет</button>
             ) : null}
           </div>
