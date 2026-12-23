@@ -641,15 +641,15 @@ export function Game() {
           </section>
         ) : screen === "title" ? (
           <section className="flex flex-1 flex-col">
-            <div className="game-scene relative aspect-[3/2] w-full overflow-hidden">
+            <div className="game-scene pointer-events-none relative aspect-[3/2] w-full overflow-hidden">
               <Backdrop id="title" priority scene="home-moment" />
               <SceneFx scene="home-moment" motion={settings.motion} />
-              <div className="absolute inset-x-0 top-4 text-center">
+              <div className="pointer-events-none absolute inset-x-0 top-4 text-center">
                 <p className="font-body text-xl text-foreground text-glow">Маленькая история большого дома</p>
               </div>
 
             </div>
-            <div className="flex flex-1 flex-col items-center gap-4 px-5 py-6 text-center title-copy">
+            <div className="relative z-10 flex flex-1 flex-col items-center gap-4 px-5 py-6 text-center title-copy">
               <p className="font-pixel text-[9px] tracking-widest text-neon-cyan">ПИКСЕЛЬНАЯ НОВЕЛЛА</p>
               <h1 className="font-pixel text-[1.5rem] leading-[1.5] text-primary text-glow">{GAME_TITLE}</h1>
               <p className="font-body text-xl text-neon-cyan">{pairTitle(mode)}</p>
