@@ -34,6 +34,7 @@ import { CatchGame } from "./CatchGame";
 import { SparkGame } from "./SparkGame";
 import { HARD_RULES } from "@/game/sparks";
 import { GameMenu, type DialogueEntry } from "./GameMenu";
+import { ApartmentExplore } from "./ApartmentExplore";
 
 type Screen = "title" | "game";
 
@@ -358,6 +359,8 @@ function Play({
   const typed = useTyped(text, `${node.id}:${lastItem?.id ?? ""}`, settings.textSpeed, speaker);
   // A full-frame illustration replaces the cast; if it cannot load, the cast is drawn instead.
   const [failedScene, setFailedScene] = useState<string | null>(null);
+  const [exploring, setExploring] = useState(false);
+  const canExplore = ["living", "home", "kitchen", "bedroom", "morning", "stairs", "attic"].includes(node.bg);
   const scene = stage.scene && failedScene !== stage.scene ? stage.scene : undefined;
   const sceneFailed = useCallback(() => setFailedScene(stage.scene ?? null), [stage.scene]);
   const name = speaker === "cat" ? state.flags["catName"] ?? "Рыжий кот" : speakerName(speaker, mode);
@@ -388,8 +391,16 @@ function Play({
   return (
     <>
       <div className="flex items-center justify-between border-b-2 border-border/30 px-3 py-2 font-body text-lg text-muted-foreground">
-        <span>{LOCATIONS[node.bg]}</span><span>{ACTS[node.act]}</span>
+        <span>{LOCATIONS[node.bg]}</span>
+        <div className="flex items-center gap-2">
+          <span>{ACTS[node.act]}</span>
+          {canExplore && !exploring ? <button type="button" onClick={() => setExploring(true)} className="pixel-btn bg-secondary px-2 py-1 text-sm font-bold text-secondary-foreground">Исследовать квартиру</button> : null}
+        </div>
       </div>
+      {exploring ? (
+        <ApartmentExplore onClose={() => setExploring(false)} />
+      ) : (
+      <>
       {node.kind === "sparks" ? (
         <div data-testid="stage" data-node={node.id} data-kind="sparks" className="shrink-0 px-3 py-2">
           <SparkGame key={node.id} motion={settings.motion} rules={HARD_RULES} onDone={(stars) => { sfx("blip"); onChange(finishSparks(state, stars)); }} />
@@ -528,6 +539,8 @@ function Play({
           )}
         </div>
       </div>
+      </>
+      )}
     </>
   );
 }
