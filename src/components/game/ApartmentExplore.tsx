@@ -1,48 +1,124 @@
-import { useEffect, useState } from "react";
-import { SPRITE_URLS } from "@/game/assets";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import apartmentMap from "@/assets/apartment/apartment-map.jpg";
 
-type Room = "living" | "kitchen" | "bedroom" | "stairs";
-const MAP_W = 800;
-const MAP_H = 600;
-const START = { x: 190, y: 210 };
-const BLOCKS = [
-  { x: 42, y: 50, w: 150, h: 76 }, { x: 255, y: 40, w: 100, h: 70 },
-  { x: 450, y: 45, w: 120, h: 70 }, { x: 650, y: 55, w: 105, h: 80 },
-  { x: 48, y: 345, w: 130, h: 100 }, { x: 250, y: 365, w: 105, h: 80 },
-  { x: 455, y: 350, w: 120, h: 85 }, { x: 650, y: 355, w: 100, h: 100 },
+type Point = { x: number; y: number };
+type DoorId = "bedroom" | "bathroom" | "conservatory";
+type Door = { id: DoorId; x: number; y: number; label: string; room: string; locked?: boolean };
+type SearchSpot = { id: string; x: number; y: number; label: string; result: string; item?: string };
+
+const W = 800;
+const H = 600;
+const DOORS: Door[] = [
+  { id: "bedroom", x: 688, y: 430, label: "Дверь в спальню", room: "СПАЛЬНЯ", locked: true },
+  { id: "bathroom", x: 510, y: 180, label: "Дверь в ванную", room: "ВАННАЯ" },
+  { id: "conservatory", x: 92, y: 245, label: "Дверь в оранжерею", room: "ОРАНЖЕРЕЯ" },
 ];
-const OBJECTS = [
-  { id: "sofa", x: 75, y: 88, label: "Диван", text: "На диване всё ещё лежит тот самый плед. Кажется, кот уже объявил его своей территорией." },
-  { id: "boxes", x: 300, y: 95, label: "Коробки", text: "На коробке надпись «Хрупкое». Внутри звенят кружки — лучше пока не трогать." },
-  { id: "fridge", x: 515, y: 95, label: "Холодильник", text: "Пока почти пустой. На дверце магнит с нарисованным рыжим котом." },
-  { id: "kettle", x: 700, y: 100, label: "Чайник", text: "Чайник на месте. Осталось найти две чистые кружки." },
-  { id: "bed", x: 100, y: 395, label: "Кровать", text: "Постель ещё не заправлена, а на подушке уже устроился рыжий комок шерсти." },
-  { id: "window", x: 300, y: 405, label: "Окно", text: "За окном мерцают огни города. В квартире наконец становится тихо." },
-  { id: "cat", x: 515, y: 405, label: "Искра", text: "Кот смотрит на тебя, медленно моргает и убегает за коробки. Что-то он задумал." },
-  { id: "shelf", x: 700, y: 405, label: "Полка", text: "На полке лежат ключи, старые фотографии и какая-то странная записка." },
+const SEARCH_SPOTS: SearchSpot[] = [
+  { id: "plant", x: 470, y: 112, label: "Большой цветочный горшок", result: "Под листьями что-то блеснуло. Ты нашла маленький розовый ключ!", item: "key" },
+  { id: "shelf", x: 125, y: 420, label: "Книжная полка", result: "Между книг спрятана записка: «Ищи там, где всегда тепло и пахнет цветами»." },
+  { id: "boxes", x: 300, y: 92, label: "Коробки после переезда", result: "В коробке только гирлянда, пара носков и фантик. Зато гирлянда целая." },
+  { id: "sofa", x: 250, y: 455, label: "Диван", result: "Под подушкой нашлась кошачья игрушка. Рыжий явно будет доволен.", item: "toy" },
+  { id: "table", x: 330, y: 330, label: "Журнальный столик", result: "На столике две кружки и маленькая фотография вас двоих." },
+  { id: "bedside", x: 700, y: 275, label: "Тумбочка", result: "В ящике лежит запасная резинка для волос и чек из магазина." },
 ];
-const ROOMS: { id: Room; name: string; x: number; y: number; color: string }[] = [
-  { id: "living", name: "ГОСТИНАЯ", x: 0, y: 0, color: "#493452" },
-  { id: "kitchen", name: "КУХНЯ", x: 400, y: 0, color: "#35434c" },
-  { id: "bedroom", name: "СПАЛЬНЯ", x: 0, y: 300, color: "#493c54" },
-  { id: "stairs", name: "ПРИХОЖАЯ", x: 400, y: 300, color: "#3e354c" },
-];
+
+function PixelAvatar({ who, x, y, facing }: { who: "alina" | "sasha"; x: number; y: number; facing: number }) {
+  const alina = who === "alina";
+  return (
+    <g transform={`translate(${x} ${y}) scale(${facing} 1)`} shapeRendering="crispEdges">
+      <ellipse cx="0" cy="37" rx="12" ry="4" fill="#100b19" opacity=".65" />
+      {alina ? (
+        <>
+          <path d="M-10 8h20v17h-20z" fill="#211321"/><path d="M-13 11h5v17h-5zM8 11h5v17h-5z" fill="#211321"/>
+          <path d="M-8 5h16v12h-16z" fill="#f0c0b7"/><path d="M-10 3h20v7h-20zM-10 8h4v9h-4zM6 8h4v10h-4z" fill="#291827"/>
+          <path d="M-8 9h16v3h-16z" fill="#382034"/><path d="M-6 12h4v2h-4zM3 12h4v2h-4z" fill="#18111b"/>
+          <path d="M-8 13h5v2h-5zM3 13h5v2h-5z" fill="none" stroke="#15101b" strokeWidth="1.7"/>
+          <path d="M-3 14h6" stroke="#15101b" strokeWidth="1.5"/>
+          <path d="M-9 19h18v12h-18z" fill="#17131f"/><path d="M-12 20h5v10h-5zM7 20h5v10h-5z" fill="#241827"/>
+          <path d="M-7 31h5v5h-5zM2 31h5v5h-5z" fill="#e9c0bd"/><path d="M-8 35h7v3h-7zM1 35h7v3h-7z" fill="#d8c7d8"/>
+          <path d="M-10 5h4v-3h12v3h4v5h-4V7H-6v3h-4z" fill="#2b1b2a"/>
+        </>
+      ) : (
+        <>
+          <path d="M-8 5h16v12h-16z" fill="#d7a99f"/><path d="M-8 5h16v4h-16z" fill="#bd8d89"/>
+          <path d="M-9 18h18v13h-18z" fill="#17141f"/><path d="M-13 19h5v12h-5zM8 19h5v12h-5z" fill="#1d1924"/>
+          <path d="M-7 31h5v6h-5zM2 31h5v6h-5z" fill="#17141f"/><path d="M-8 36h7v2h-7zM1 36h7v2h-7z" fill="#bcaec1"/>
+          <path d="M-5 11h3v2h-3zM3 11h3v2h-3z" fill="#211722"/><path d="M-2 15h4" stroke="#855c62" strokeWidth="1"/>
+          <path d="M-9 18h18v4h-18z" fill="#24202b"/>
+        </>
+      )}
+    </g>
+  );
+}
 
 export function ApartmentExplore({ onClose, spriteName }: { onClose: () => void; spriteName: string }) {
-  const [pos, setPos] = useState(START);
-  const [message, setMessage] = useState("Теперь ты внутри квартиры. Ходи по комнатам, подходи к предметам и нажимай на них.");
-  const [active, setActive] = useState<string | null>(null);
+  const [pos, setPos] = useState<Point>({ x: 390, y: 315 });
   const [facing, setFacing] = useState(1);
-  const move = (dx: number, dy: number) => {
-    setPos((p) => {
-      const nx = Math.max(18, Math.min(MAP_W - 38, p.x + dx));
-      const ny = Math.max(25, Math.min(MAP_H - 58, p.y + dy));
-      const blocked = BLOCKS.some((b) => nx + 18 > b.x && nx - 18 < b.x + b.w && ny + 34 > b.y && ny + 5 < b.y + b.h);
+  const [message, setMessage] = useState("Новая задача: найди ключ от спальни. Осматривай предметы — иногда полезное прячется в самых неожиданных местах.");
+  const [inventory, setInventory] = useState<string[]>([]);
+  const [searched, setSearched] = useState<string[]>([]);
+  const [openDoors, setOpenDoors] = useState<DoorId[]>(["bathroom", "conservatory"]);
+  const [active, setActive] = useState<string | null>(null);
+  const [companion, setCompanion] = useState<Point>({ x: 425, y: 315 });
+
+  const room = useMemo(() => {
+    if (pos.x < 190 && pos.y < 280) return "ОРАНЖЕРЕЯ";
+    if (pos.x < 350 && pos.y < 220) return "КУХНЯ";
+    if (pos.x > 585 && pos.y < 330) return "ВАННАЯ";
+    if (pos.x > 570 && pos.y > 330) return "СПАЛЬНЯ";
+    if (pos.y > 410 && pos.x < 390) return "ГОСТИНАЯ";
+    return "ПРИХОЖАЯ";
+  }, [pos]);
+
+  const move = useCallback((dx: number, dy: number) => {
+    setPos(p => {
+      const nx = Math.max(24, Math.min(W - 24, p.x + dx));
+      const ny = Math.max(30, Math.min(H - 35, p.y + dy));
+      // Furniture and walls: keep the walkable central paths clear.
+      const blocked = [
+        { x: 28, y: 40, w: 210, h: 150 }, { x: 250, y: 25, w: 210, h: 110 },
+        { x: 600, y: 35, w: 170, h: 220 }, { x: 70, y: 390, w: 155, h: 130 },
+        { x: 600, y: 395, w: 170, h: 140 }, { x: 225, y: 445, w: 155, h: 90 },
+      ].some(b => nx > b.x - 12 && nx < b.x + b.w + 12 && ny > b.y - 8 && ny < b.y + b.h + 8);
       if (blocked) return p;
+      setCompanion({ x: p.x, y: p.y });
       return { x: nx, y: ny };
     });
     if (dx) setFacing(dx > 0 ? 1 : -1);
-  };
+  }, []);
+
+  const nearest = useMemo(() => {
+    const candidates = [
+      ...DOORS.map(d => ({ id: d.id, x: d.x, y: d.y, label: d.label, type: "door" as const })),
+      ...SEARCH_SPOTS.map(s => ({ id: s.id, x: s.x, y: s.y, label: s.label, type: "search" as const })),
+    ];
+    return candidates.map(c => ({ ...c, distance: Math.hypot(pos.x - c.x, pos.y - c.y) }))
+      .filter(c => c.distance < 78).sort((a, b) => a.distance - b.distance)[0] ?? null;
+  }, [pos]);
+
+  const interact = useCallback(() => {
+    if (!nearest) { setMessage("Подойди поближе к двери или предмету, чтобы взаимодействовать."); return; }
+    setActive(nearest.id);
+    if (nearest.type === "door") {
+      const door = DOORS.find(d => d.id === nearest.id)!;
+      const isOpen = openDoors.includes(door.id);
+      if (door.locked && !inventory.includes("key")) {
+        setMessage("Дверь заперта. Нужен маленький ключ — попробуй поискать его в квартире.");
+        return;
+      }
+      setOpenDoors(prev => isOpen ? prev.filter(id => id !== door.id) : [...prev, door.id]);
+      setMessage(isOpen ? `${door.label} закрыта.` : `${door.label} открыта. Теперь можно пройти в комнату «${door.room}».`);
+      return;
+    }
+    const spot = SEARCH_SPOTS.find(s => s.id === nearest.id)!;
+    if (searched.includes(spot.id)) { setMessage("Ты уже осматривала это место. Здесь больше ничего нет."); return; }
+    setSearched(prev => [...prev, spot.id]);
+    setMessage(spot.result);
+    if (spot.item) {
+      setInventory(prev => prev.includes(spot.item!) ? prev : [...prev, spot.item!]);
+      if (spot.item === "key") setMessage("Нашла розовый ключ! Теперь можно открыть дверь в спальню. ♥");
+    }
+  }, [nearest, openDoors, inventory, searched]);
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -51,72 +127,72 @@ export function ApartmentExplore({ onClose, spriteName }: { onClose: () => void;
       if (["arrowright", "d", "в"].includes(k)) { e.preventDefault(); move(12, 0); }
       if (["arrowup", "w", "ц"].includes(k)) { e.preventDefault(); move(0, -12); }
       if (["arrowdown", "s", "ы"].includes(k)) { e.preventDefault(); move(0, 12); }
+      if (k === "e" || k === "enter" || k === " ") { e.preventDefault(); interact(); }
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, []);
+  }, [move, interact]);
 
-  const room = ROOMS.find((r) => pos.x >= r.x && pos.x < r.x + 400 && pos.y >= r.y && pos.y < r.y + 300) ?? ROOMS[0];
-  const inspect = (obj: typeof OBJECTS[number]) => {
-    const near = Math.hypot(pos.x - obj.x, pos.y - obj.y) < 105;
-    if (!near) { setMessage("Подойди поближе, чтобы рассмотреть это."); return; }
-    setActive(obj.id);
-    setMessage(obj.text);
-  };
+  const itemLabel = (item: string) => item === "key" ? "Розовый ключ" : "Кошачья игрушка";
+  const prompt = nearest ? nearest.type === "door" ? (openDoors.includes(nearest.id as DoorId) ? "E · Закрыть" : "E · Открыть") : "E · Осмотреть" : "Подойди к предмету";
+  const completed = inventory.includes("key") && openDoors.includes("bedroom");
 
   return (
-    <section className="flex flex-col gap-3 px-2 py-2" aria-label="Пиксельная квартира">
+    <section className="flex flex-col gap-3 px-2 py-2" aria-label="Пиксельное приключение по квартире">
       <div className="flex items-center justify-between gap-2">
-        <div><p className="font-pixel text-[10px] text-neon-cyan">СВОБОДНОЕ ПЕРЕМЕЩЕНИЕ</p><h2 className="font-pixel text-lg text-primary">{room.name}</h2></div>
+        <div><p className="font-pixel text-[10px] text-neon-cyan">ИССЛЕДОВАНИЕ КВАРТИРЫ</p><h2 className="font-pixel text-lg text-primary">{room}</h2></div>
         <button type="button" onClick={onClose} className="pixel-btn min-h-10 bg-secondary px-3 font-body text-base text-secondary-foreground">К сюжету ×</button>
       </div>
       <div className="relative mx-auto w-full overflow-hidden border-[3px] border-[#9b78a8] bg-[#21172c] shadow-[0_8px_0_#100818]">
-        <svg viewBox="0 0 800 600" role="img" aria-label="Вид сверху на всю квартиру с четырьмя комнатами" className="block h-auto w-full">
-          <defs>
-            <pattern id="wood" width="32" height="32" patternUnits="userSpaceOnUse"><rect width="32" height="32" fill="#75546a"/><path d="M0 1H32M0 16H32M0 31H32M16 1V16M6 16V31" stroke="#4c354e" strokeWidth="2" opacity=".65"/><path d="M3 6h7m12 18h9" stroke="#b17b89" strokeWidth="1" opacity=".4"/></pattern>
-            <pattern id="tile" width="32" height="32" patternUnits="userSpaceOnUse"><rect width="32" height="32" fill="#52606a"/><path d="M0 0H32V32H0Z" fill="none" stroke="#35434c" strokeWidth="2"/><path d="M4 5h8m12 17h5" stroke="#82909a" opacity=".3"/></pattern>
-            <pattern id="rug" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#382544"/><path d="M0 0L12 12M12 0L0 12" stroke="#9b638b" strokeWidth="2"/></pattern>
-          </defs>
-          <rect width="800" height="600" fill="#201629"/>
-          {ROOMS.map((r) => <g key={r.id}>
-            <rect x={r.x+8} y={r.y+8} width="384" height="284" fill={r.color} stroke="#b18cae" strokeWidth="8"/>
-            <rect x={r.x+16} y={r.y+16} width="368" height="268" fill={r.id === "kitchen" ? "url(#tile)" : "url(#wood)"} />
-            <rect x={r.x+24} y={r.y+24} width="352" height="30" fill="#21172c" opacity=".85"/>
-            <text x={r.x+38} y={r.y+45} fill="#f3b1d5" fontSize="15" fontFamily="monospace" fontWeight="bold" letterSpacing="2">{r.name}</text>
-          </g>)}
-          <path d="M392 115h16v70h-16M392 415h16v70h-16M190 292v16h70v-16M590 292v16h70v-16" fill="#d5a6b6" stroke="#281b30" strokeWidth="3"/>
-          <g>
-            <rect x="45" y="75" width="150" height="75" rx="5" fill="#4a2c50" stroke="#d18aaf" strokeWidth="5"/>
-            <rect x="55" y="85" width="130" height="30" fill="#a66c91"/><rect x="55" y="121" width="130" height="18" fill="#68415f"/>
-            <rect x="250" y="65" width="100" height="75" fill="#a96e57" stroke="#513447" strokeWidth="5"/><path d="M250 95h100M300 65v75" stroke="#e3ad89" strokeWidth="3"/>
-            <rect x="448" y="70" width="125" height="82" fill="#bac2c4" stroke="#38404b" strokeWidth="6"/><rect x="460" y="82" width="100" height="58" fill="#778c9a"/>
-            <rect x="642" y="70" width="110" height="80" fill="#8e5b4f" stroke="#432f42" strokeWidth="6"/><circle cx="730" cy="110" r="4" fill="#f6d58e"/>
-            <rect x="50" y="355" width="140" height="92" rx="4" fill="#58405f" stroke="#c58ba9" strokeWidth="5"/><rect x="62" y="367" width="116" height="25" fill="#d2a0b4"/>
-            <rect x="245" y="370" width="110" height="70" fill="#826b88" stroke="#42314b" strokeWidth="5"/><path d="M255 380h90v50h-90z" fill="#b58ba8"/>
-            <rect x="450" y="355" width="130" height="90" rx="4" fill="#c08a62" stroke="#59404b" strokeWidth="5"/><path d="M465 370h100v60H465z" fill="#d5a16e"/>
-            <rect x="642" y="355" width="110" height="95" fill="#72536a" stroke="#392a42" strokeWidth="5"/><path d="M655 370h84v65h-84z" fill="#a47a91"/>
-            <rect x="205" y="175" width="165" height="82" fill="url(#rug)" stroke="#bd87a6" strokeWidth="4"/>
-            <rect x="420" y="175" width="165" height="82" fill="url(#rug)" stroke="#bd87a6" strokeWidth="4"/>
-          </g>
-          {OBJECTS.map((o) => <g key={o.id} onClick={() => inspect(o)} style={{ cursor: "pointer" }}>
-            <circle cx={o.x} cy={o.y} r="22" fill={active === o.id ? "#ff9bd2" : "#21142d"} stroke="#5ee8ed" strokeWidth="3" strokeDasharray="4 3"/>
-            <text x={o.x} y={o.y+5} fill="#fff" fontSize="12" textAnchor="middle" fontFamily="monospace">+</text>
-          </g>)}
-          <g transform={`translate(${pos.x} ${pos.y})`}>
-            <ellipse cx="0" cy="36" rx="18" ry="7" fill="#160e20" opacity=".7"/>
-            {(SPRITE_URLS[spriteName] ?? SPRITE_URLS["alina-home-acdc"] ?? SPRITE_URLS["alina-neutral"]) && <image href={SPRITE_URLS[spriteName] ?? SPRITE_URLS["alina-home-acdc"] ?? SPRITE_URLS["alina-neutral"]} x="-26" y="-18" width="52" height="58" preserveAspectRatio="xMidYMax meet" />}
+        <svg viewBox="0 0 800 600" role="img" aria-label="Квартира с гостиной, кухней, спальней, ванной и оранжереей" className="block h-auto w-full select-none">
+          <image href={apartmentMap} x="0" y="0" width="800" height="600" preserveAspectRatio="none" />
+          <rect x="8" y="8" width="784" height="584" fill="none" stroke="#bd8eb7" strokeWidth="5" opacity=".8" />
+          {DOORS.map(door => (
+            <g key={door.id} onClick={() => { setPos({ x: door.x - 35, y: door.y }); setActive(door.id); }} style={{ cursor: "pointer" }}>
+              <rect x={door.x - 19} y={door.y - 18} width="38" height="36" rx="3" fill={openDoors.includes(door.id) ? "#f2a5d0" : "#302038"} stroke="#f3b7dc" strokeWidth="2" opacity=".92" />
+              <path d={openDoors.includes(door.id) ? `M${door.x-11} ${door.y+12}v-24h17v24` : `M${door.x-12} ${door.y-13}h24v26h-24z`} fill="none" stroke="#ffe0f2" strokeWidth="2" />
+              <circle cx={door.x + 7} cy={door.y} r="2" fill="#ffe3a8" />
+              {door.locked && !inventory.includes("key") ? <text x={door.x} y={door.y-25} textAnchor="middle" fontSize="16" fill="#ffd0ed">🔒</text> : null}
+            </g>
+          ))}
+          {SEARCH_SPOTS.map(spot => (
+            <g key={spot.id} onClick={() => { setPos({ x: spot.x - 35, y: spot.y }); setActive(spot.id); }} style={{ cursor: "pointer" }}>
+              <circle cx={spot.x} cy={spot.y} r="13" fill={searched.includes(spot.id) ? "#6d5a78" : "#f2a4d1"} opacity=".85" stroke="#ffe4f5" strokeWidth="2" strokeDasharray="3 3" />
+              <text x={spot.x} y={spot.y+5} textAnchor="middle" fontSize="13" fill="#2a1733">{searched.includes(spot.id) ? "✓" : "?"}</text>
+            </g>
+          ))}
+          <PixelAvatar who="sasha" x={companion.x} y={companion.y - 5} facing={1} />
+          <PixelAvatar who="alina" x={pos.x} y={pos.y} facing={facing} />
+          {nearest ? (
+            <g pointerEvents="none">
+              <rect x={Math.max(8, Math.min(640, nearest.x - 85))} y={Math.max(8, nearest.y - 55)} width="170" height="28" rx="5" fill="#1a1025" stroke="#f0a7d1" strokeWidth="2" />
+              <text x={Math.max(93, Math.min(725, nearest.x))} y={Math.max(27, nearest.y - 36)} textAnchor="middle" fontSize="13" fill="#ffe3f2">{prompt}</text>
+            </g>
+          ) : null}
+          <g pointerEvents="none">
+            <rect x="14" y="14" width="270" height="56" rx="7" fill="#1b1028" stroke="#d58bb9" strokeWidth="2" opacity=".94" />
+            <text x="28" y="36" fill="#ffb9df" fontSize="12" fontWeight="bold">ЗАДАНИЕ</text>
+            <text x="28" y="55" fill="#fff0f8" fontSize="13">{completed ? "Спальня открыта! Задание выполнено ♥" : inventory.includes("key") ? "Открой дверь в спальню" : "Найди розовый ключ от спальни"}</text>
+            <rect x="650" y="14" width="136" height="56" rx="7" fill="#1b1028" stroke="#d58bb9" strokeWidth="2" opacity=".94" />
+            <text x="662" y="34" fill="#ffb9df" fontSize="11">РЮКЗАК</text>
+            <text x="662" y="55" fill="#fff0f8" fontSize="12">{inventory.length ? inventory.map(itemLabel).join(", ") : "Пока пусто"}</text>
           </g>
         </svg>
-        <div className="pointer-events-none absolute bottom-2 left-2 rounded-sm border border-white/20 bg-[#160d24]/90 px-2 py-1 font-pixel text-[9px] text-white">X: {Math.round(pos.x)} · Y: {Math.round(pos.y)}</div>
+        <div className="absolute bottom-2 left-2 rounded-sm border border-white/20 bg-[#160d24]/90 px-2 py-1 font-pixel text-[9px] text-white">WASD / стрелки · E — действие</div>
       </div>
-      <div className="min-h-14 border-2 border-secondary bg-card px-3 py-2 font-body text-base text-card-foreground" aria-live="polite">{message}</div>
+      <div className="min-h-16 border-2 border-secondary bg-card px-3 py-2 font-body text-base text-card-foreground" aria-live="polite">{message}</div>
       <div className="grid grid-cols-3 gap-2">
         <button type="button" onClick={() => move(-18,0)} className="pixel-btn min-h-12 bg-secondary text-2xl text-secondary-foreground">←</button>
         <div className="grid grid-rows-2 gap-1"><button type="button" onClick={() => move(0,-18)} className="pixel-btn bg-secondary text-lg text-secondary-foreground">↑</button><button type="button" onClick={() => move(0,18)} className="pixel-btn bg-secondary text-lg text-secondary-foreground">↓</button></div>
         <button type="button" onClick={() => move(18,0)} className="pixel-btn min-h-12 bg-secondary text-2xl text-secondary-foreground">→</button>
       </div>
-      <div className="flex flex-wrap justify-center gap-2">{OBJECTS.map((o) => <button key={o.id} type="button" onClick={() => inspect(o)} className="pixel-btn bg-night/90 px-2 py-1 font-body text-sm text-white">{o.label}</button>)}</div>
-      <p className="text-center font-body text-sm text-muted-foreground">WASD / стрелки — ходить. На телефоне — экранные стрелки. Подходи к предметам и нажимай на них.</p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="font-body text-sm text-muted-foreground">Взаимодействие: {prompt}</span>
+        <button type="button" onClick={interact} disabled={!nearest} className="pixel-btn min-h-11 bg-primary px-4 font-body text-base font-bold text-primary-foreground disabled:opacity-40">E · Действие</button>
+      </div>
+      <div className="flex flex-wrap gap-2">{inventory.map(item => <span key={item} className="pixel-btn bg-night/90 px-3 py-1 font-body text-sm text-white">✦ {itemLabel(item)}</span>)}</div>
+      <p className="text-center font-body text-sm text-muted-foreground">WASD / стрелки — ходить · E — открыть дверь или осмотреть предмет. На телефоне используй экранные стрелки и кнопку действия.</p>
+      <span className="sr-only">{spriteName}</span>
     </section>
   );
 }
