@@ -27,7 +27,7 @@ const SEARCH_SPOTS: SearchSpot[] = [
 function PixelAvatar({ who, x, y, facing }: { who: "alina" | "sasha"; x: number; y: number; facing: number }) {
   const alina = who === "alina";
   return (
-    <g transform={\`translate(\${x} \${y}) scale(\${facing} 1)\`} shapeRendering="crispEdges">
+    <g transform={`translate(${x} ${y}) scale(${facing} 1)`} shapeRendering="crispEdges">
       <ellipse cx="0" cy="2" rx="13" ry="4" fill="#100a19" opacity=".55" />
       {alina ? (
         <>
