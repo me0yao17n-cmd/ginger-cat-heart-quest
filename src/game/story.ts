@@ -6,7 +6,7 @@ export type SashaEmo = "neutral" | "annoyed" | "confused" | "blush" | "headphone
 export type DuoPose = "together" | "kiss" | "hug" | "sleep" | "bench" | "cheek" | "peek" | "tap" | "chocolate";
 export type BgId =
   | "title" | "parking" | "living" | "kitchen" | "bedroom" | "shop" | "checkout" | "yard" | "home"
-  | "morning" | "stairs" | "attic";
+  | "morning" | "stairs" | "attic" | "greenhouse";
 export type CatPose = "sit" | "walk" | "happy" | "key";
 /** Full-frame illustrations. The cast in the same stage is the fallback if the picture fails. */
 export const ALINA_WEAR = ["acdc", "pajama", "hoodie"] as const;
@@ -149,7 +149,7 @@ const morning = scene(5, "morning");
 const flat6 = scene(6, "morning");
 const stairs = scene(6, "stairs");
 const attic = scene(6, "attic");
-const atticRoom = scene(7, "attic");
+const atticRoom = scene(7, "greenhouse");
 const inLight = (stage: Stage, light: Light): Stage => ({ ...stage, light });
 
 export const START_ID = "a1_card";
