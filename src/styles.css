@@ -381,3 +381,38 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .game-scene [data-bg="attic"]::after { animation: none !important; }
 }
+
+
+/* Quick chapter picker and outfit-aware reunion pose. */
+.chapter-choice {
+  box-shadow: 3px 3px 0 var(--night);
+  transition: background-color 100ms steps(2), transform 100ms steps(2);
+}
+.chapter-choice:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--night); }
+.chapter-choice:focus-visible { outline: 3px solid var(--neon-cyan); outline-offset: 2px; }
+.scene-hug-outfits {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 0 4%;
+  filter: drop-shadow(0 5px 4px color-mix(in oklch, var(--night) 70%, transparent));
+}
+.scene-hug-outfits > img {
+  width: 59%;
+  height: 100%;
+  object-fit: contain;
+  object-position: bottom;
+}
+.scene-hug-outfits > img + img { margin-left: -17%; }
+.scene-hug-heart {
+  position: absolute;
+  left: 49%;
+  top: 15%;
+  color: var(--neon-pink);
+  font-size: clamp(18px, 4vw, 34px);
+  text-shadow: 2px 2px 0 var(--night), 0 0 12px var(--neon-pink);
+  animation: twinkle 2s steps(4) infinite;
+}
+[data-motion="false"] .scene-hug-heart { animation: none; }
