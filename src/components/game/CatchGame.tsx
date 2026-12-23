@@ -6,11 +6,17 @@ import { FallbackDuo } from "./PixelArt";
 
 function PixelKey() {
   return (
-    <svg viewBox="0 0 32 32" aria-hidden="true" className="h-8 w-8 drop-shadow-[0_2px_0_#160d24]">
-      <path fill="#f3a4d0" d="M10 2h8v3h4v4h4v8h-4v4h-4v4h-4v-4h-4v-4H6v-4H2V9h4V5h4Z"/>
-      <path fill="#ffe0f1" d="M10 5h6v3h-6zM6 10h4v4H6z"/>
-      <path fill="#a84e91" d="M18 9h4v4h-4zM14 17h4v4h-4zM10 21h4v4h-4z"/>
-      <path fill="#f3a4d0" d="M22 18h6v4h-6zM18 22h4v4h-4zM14 26h4v4h-4z"/>
+    <svg viewBox="0 0 32 36" aria-hidden="true" shapeRendering="crispEdges" className="h-9 w-8 drop-shadow-[0_2px_0_#160d24]">
+      {/* heart-shaped bow */}
+      <path fill="#7d397e" d="M8 1h6v2h4v-2h6v2h4v6h2v7h-3v4h-4v3h-5v-3h-5v-3H9v-4H5V9H3V3h5z"/>
+      <path fill="#f18ac5" d="M8 3h5v2h4v2h2V5h4V3h5v5h2v5h-3v4h-4v3h-5v-3h-5v-3H9v-4H6V8h2z"/>
+      <path fill="#ffd8ef" d="M9 4h4v2h3v2h-3V7h-4zM21 4h4v2h-3v2h-3V6h2z"/>
+      <path fill="#a94f98" d="M14 10h4v3h-4zM18 13h3v3h-3zM12 13h3v3h-3z"/>
+      <path fill="#f7b2dc" d="M16 19h4v3h-4zM16 22h4v10h-4z"/>
+      <path fill="#ffe3f3" d="M17 23h2v7h-2z"/>
+      <path fill="#d86bb1" d="M12 25h4v3h-4zM9 28h7v3H9zM20 29h7v3h-7z"/>
+      <path fill="#8d438e" d="M12 24h4v2h-4zM20 28h4v2h-4z"/>
+      <path fill="#fff0f8" d="M3 21h2v2H3zM27 1h2v2h-2zM28 23h2v2h-2z"/>
     </svg>
   );
 }
