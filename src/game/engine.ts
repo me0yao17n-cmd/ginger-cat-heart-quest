@@ -23,6 +23,15 @@ export function startState(): GameState {
   return { nodeId: START_ID, flags: {}, sparks: 0, basket: [] };
 }
 
+/** Start directly at the opening card of a selected act for quick testing. */
+export function startStateAtAct(act: number): GameState {
+  const first = NODES.find((node) => node.act === act && node.kind === "card")
+    ?? NODES.find((node) => node.act === act);
+  if (!first) return startState();
+  const flags: Flags = act >= DAY_TWO_ACT ? { alinaDay: "overalls", sashaDay: "denim" } : {};
+  return { nodeId: first.id, flags, sparks: 0, basket: [] };
+}
+
 export function resolveNext(node: StoryNode, flags: Flags): string | undefined {
   for (const cond of node.when ?? []) {
     if (flags[cond.flag] === cond.eq) return cond.next;
