@@ -8,6 +8,7 @@ import {
   pickItem,
   stageFor,
   startState,
+  startStateAtAct,
   type GameState,
 } from "@/game/engine";
 import { fillNames, pairTitle } from "@/game/names";
