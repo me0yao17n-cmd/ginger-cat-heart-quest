@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { MouseEvent } from "react";
-const apartmentMap = "/apartment/apartment-background.png";
+const apartmentMap = "/apartment/apartment-background.webp";
+const characterSheet = "/apartment/characters-spritesheet-transparent.webp";
 
 type Point = { x: number; y: number };
 type DoorId = "bedroom" | "kitchen" | "storage" | "living";
@@ -38,10 +39,14 @@ function PixelAvatar({ who, x, y, direction, motion }: {
 }) {
   const width = who === "alina" ? 48 : 43;
   const height = who === "alina" ? 76 : 72;
+  const column = (who === "alina" ? 0 : 4) + (direction === "front" ? 0 : direction === "back" ? 1 : direction === "side-left" ? 2 : 3);
+  const row = motion === "idle" ? 0 : motion === "walk-a" ? 1 : 2;
   return (
     <g>
       <ellipse cx={x} cy={y - 2} rx={width * 0.34} ry="5" fill="#100a19" opacity=".55" />
-      <image href={spritePath(who, direction, motion)} x={x - width / 2} y={y - height} width={width} height={height} preserveAspectRatio="xMidYMax meet" style={{ imageRendering: "pixelated" }} />
+      <svg x={x - width / 2} y={y - height} width={width} height={height} viewBox={`${column * 192} ${row * (1024 / 3)} 192 ${1024 / 3}`} overflow="hidden">
+        <image href={characterSheet} x="0" y="0" width="1536" height="1024" preserveAspectRatio="none" style={{ imageRendering: "pixelated" }} />
+      </svg>
     </g>
   );
 }
