@@ -355,3 +355,29 @@ body {
   .scene-cg, .scene-glow, .scene-twinkle, .scene-sleep b, .scene-person > img, .scene-duo > img, .scene-cat img, .scene-cat svg, .scene-prop, .yard-lamp, .fridge-glow, .headlights { animation: none !important; }
   .scene-sleep b { opacity: 0.8 !important; }
 }
+
+
+/* Extra attic ambience: drifting dust motes and a gentle warm window shimmer. */
+.game-scene [data-bg="attic"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 18% 28%, oklch(0.94 0.12 85 / 0.75) 0 1px, transparent 2px),
+    radial-gradient(circle at 42% 62%, oklch(0.94 0.12 85 / 0.55) 0 1px, transparent 2px),
+    radial-gradient(circle at 73% 34%, oklch(0.94 0.12 85 / 0.65) 0 1px, transparent 2px),
+    radial-gradient(circle at 86% 76%, oklch(0.94 0.12 85 / 0.5) 0 1px, transparent 2px);
+  background-size: 180px 180px, 230px 230px, 210px 210px, 260px 260px;
+  animation: attic-dust 12s linear infinite;
+}
+@keyframes attic-dust {
+  from { background-position: 0 0, 40px 90px, 110px 20px, 70px 130px; }
+  to { background-position: 0 -180px, 40px -140px, 110px -190px, 70px -130px; }
+}
+.scene-person > img, .scene-duo > img { will-change: transform; }
+.scene-cat { filter: drop-shadow(0 3px 2px var(--night)) drop-shadow(0 0 7px oklch(0.74 0.24 340 / 0.14)); }
+[data-motion="false"] .game-scene [data-bg="attic"]::after { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .game-scene [data-bg="attic"]::after { animation: none !important; }
+}
