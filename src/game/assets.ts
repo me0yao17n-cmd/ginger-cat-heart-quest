@@ -43,7 +43,10 @@ export const BG_URLS = { ...indexByName(bgFiles), ...indexByName(pixelFiles), ..
 
 /** Use a real available Sasha sprite for the chosen outfit; retain the hoodie only as a safety net. */
 export function withPicture(name: string): string {
-  if (SPRITE_URLS[name]) return name;\n  const custom = name.match(/^(sasha-day-(?:zip|white))(?:-(?:happy|thinking))?$/);\n  if (custom && SPRITE_URLS[custom[1]]) return custom[1];\n  return name.replace(/^sasha-day-(denim|flannel)/, "sasha-day-hoodie");
+  if (SPRITE_URLS[name]) return name;
+  const custom = name.match(/^(sasha-day-(?:zip|white))(?:-(?:happy|thinking))?$/);
+  if (custom && SPRITE_URLS[custom[1]]) return custom[1];
+  return name.replace(/^sasha-day-(denim|flannel)/, "sasha-day-hoodie");
 }
 
 /** Full-frame illustration for a story moment, or undefined when it has no picture. */
