@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { MouseEvent } from "react";
 import apartmentMap from "@/assets/apartment/apartment-map.jpg";
 
 type Point = { x: number; y: number };
@@ -81,7 +82,17 @@ export function ApartmentExplore({ onClose, spriteName }: { onClose: () => void;
   const positionRef = useRef(pos);
   const movementTimer = useRef<ReturnType<typeof window.setInterval> | null>(null);
 
-  useEffect(() => { positionRef.current = pos; setCompanion({ x: Math.max(24, pos.x - 38), y: pos.y }); }, [pos]);
+  useEffect(() => {
+    positionRef.current = pos;
+    setCompanion(previous => {
+      const dx = pos.x - previous.x;
+      const dy = pos.y - previous.y;
+      const distance = Math.hypot(dx, dy);
+      if (distance < 28) return previous;
+      const step = Math.min(13, distance - 22);
+      return { x: previous.x + (dx / distance) * step, y: previous.y + (dy / distance) * step };
+    });
+  }, [pos]);
 
   const room = useMemo(() => {
     if (pos.x < 330 && pos.y < 250) return "СПАЛЬНЯ";
@@ -146,7 +157,7 @@ export function ApartmentExplore({ onClose, spriteName }: { onClose: () => void;
     return () => window.clearInterval(timer);
   }, [destination, openDoors]);
 
-  const handleMapTap = useCallback((event: React.MouseEvent<SVGSVGElement>) => {
+  const handleMapTap = useCallback((event: MouseEvent<SVGSVGElement>) => {
     const svg = svgRef.current;
     if (!svg) return;
     const rect = svg.getBoundingClientRect();
