@@ -57,7 +57,7 @@ const SCENE_CLASS: Record<BgId, string> = {
   morning: "scene-flat",
   stairs: "scene-flat",
   attic: "scene-flat",
-  roof: "scene-yard",
+  cinema: "scene-flat",
 };
 
 /** A full-frame illustration above the painted room; tells the parent if it cannot be shown. */
