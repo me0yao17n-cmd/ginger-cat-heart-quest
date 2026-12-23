@@ -76,16 +76,17 @@ export function ApartmentExplore({ onClose, spriteName }: { onClose: () => void;
       const nx = Math.max(24, Math.min(W - 24, p.x + dx));
       const ny = Math.max(30, Math.min(H - 35, p.y + dy));
       // Furniture and walls: keep the walkable central paths clear.
-      const blocked = [
+      const blockedFurniture = [
         { x: 28, y: 40, w: 210, h: 150 }, { x: 250, y: 25, w: 210, h: 110 },
         { x: 600, y: 35, w: 170, h: 220 }, { x: 70, y: 390, w: 155, h: 130 },
         { x: 600, y: 395, w: 170, h: 140 }, { x: 225, y: 445, w: 155, h: 90 },
       ].some(b => nx > b.x - 12 && nx < b.x + b.w + 12 && ny > b.y - 8 && ny < b.y + b.h + 8);
-      if (blocked) return p;
+      const blockedDoor = DOORS.some(d => !openDoors.includes(d.id) && nx > d.x - 20 && nx < d.x + 20 && ny > d.y - 25 && ny < d.y + 25);
+      if (blockedFurniture || blockedDoor) return p;
       return { x: nx, y: ny };
     });
     if (dx) setFacing(dx > 0 ? 1 : -1);
-  }, []);
+  }, [openDoors]);
 
   const nearest = useMemo(() => {
     const candidates = [
