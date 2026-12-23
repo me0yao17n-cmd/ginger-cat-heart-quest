@@ -591,7 +591,8 @@ export function Game() {
     writeSave(next);
   };
 
-  const [arcade, setArcade] = useState(false);\n  const [chaptersOpen, setChaptersOpen] = useState(false);
+  const [arcade, setArcade] = useState(false);
+  const [chaptersOpen, setChaptersOpen] = useState(false);
 
   const startNew = () => {
     setHistory([]);
