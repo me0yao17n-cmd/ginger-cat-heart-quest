@@ -492,7 +492,7 @@ function Play({
                 : `По списку: ${gotCount} из ${requiredCount}`}
             </PixelButton>
           ) : node.kind === "lock" ? (
-            <p className="py-1 text-center font-body text-lg text-neon-cyan">Лови ключи на поле ↑</p>
+            <p className="py-1 text-center font-body text-lg text-neon-cyan">Пройди три этажа чердака ↑</p>
           ) : node.kind === "sparks" ? (
             <p className="py-1 text-center font-body text-lg text-neon-cyan">Лови искры на поле ↑</p>
           ) : actions ? (
@@ -644,14 +644,14 @@ export function Game() {
               </p>
               <div className="mt-auto flex w-full max-w-md flex-col gap-3 pt-2">
                 <PixelButton onClick={startNew} className="text-center font-pixel text-sm">Начать</PixelButton>
-                <PixelButton variant="secondary" className="text-center" onClick={() => setArcade(true)}>Мини-игра: квадратный чердак</PixelButton>
+                <PixelButton variant="secondary" className="text-center" onClick={() => setArcade(true)}>Мини-игра: квадратный чердак · 3 уровня</PixelButton>
                 {saved && saved.nodeId !== startState().nodeId ? (
                   <PixelButton variant="secondary" className="text-center" onClick={() => { setState(saved); setScreen("game"); }}>
                     Продолжить · акт {getNode(saved.nodeId).act}
                   </PixelButton>
                 ) : null}
               </div>
-              <p className="font-body text-base text-muted-foreground">4 акта · твои решения · ваша история</p>
+              <p className="font-body text-base text-muted-foreground">7 актов · твои решения · ваша история</p>
             </div>
           </section>
         ) : (
