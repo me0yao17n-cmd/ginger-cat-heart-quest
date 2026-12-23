@@ -644,7 +644,7 @@ export function Game() {
               </p>
               <div className="mt-auto flex w-full max-w-md flex-col gap-3 pt-2">
                 <PixelButton onClick={startNew} className="text-center font-pixel text-sm">Начать</PixelButton>
-                <PixelButton variant="secondary" className="text-center" onClick={() => setArcade(true)}>Мини-игра: квадратный чердак · 3 уровня</PixelButton>
+                <PixelButton variant="secondary" className="text-center" onClick={() => setArcade(true)}>Мини-игра: квадратный чердак · 5 этажей</PixelButton>
                 {saved && saved.nodeId !== startState().nodeId ? (
                   <PixelButton variant="secondary" className="text-center" onClick={() => { setState(saved); setScreen("game"); }}>
                     Продолжить · акт {getNode(saved.nodeId).act}
