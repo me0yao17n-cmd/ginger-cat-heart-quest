@@ -107,7 +107,7 @@ export function CatchGame({ onDone, onSkip }: { onDone?: () => void; onSkip?: ()
             ) : (
               <button type="button" className="pixel-btn bg-primary px-4 py-2 text-2xl font-bold text-primary-foreground" onClick={() => start(level)}>{started ? "Ещё раз" : "Играть"}</button>
             )}
-            {onSkip && status === "lost" ? (
+            {onSkip && status !== "won" ? (
               <button type="button" className="pixel-btn bg-secondary px-4 py-2 text-xl font-bold text-secondary-foreground" onClick={onSkip}>Пусть кот поможет</button>
             ) : null}
           </div>
