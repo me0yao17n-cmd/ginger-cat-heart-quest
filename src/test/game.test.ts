@@ -63,7 +63,7 @@ describe("сюжет", () => {
     expect([...ids].filter((id) => !seen.has(id))).toEqual([]);
   });
 
-  it("проходится от начала до финала через три акта", () => {
+  it("проходится от начала до финала через семь актов", () => {
     let state = startState();
     const acts: number[] = [];
     for (let i = 0; i < 300 && state.nodeId !== END_ID; i++) {
@@ -78,7 +78,7 @@ describe("сюжет", () => {
       }
     }
     expect(state.nodeId).toBe(END_ID);
-    expect(acts).toEqual([1, 2, 3]);
+    expect(acts).toEqual([1, 2, 3, 4, 5, 6, 7]);
     expect(state.sparks).toBeGreaterThan(0);
   });
 
