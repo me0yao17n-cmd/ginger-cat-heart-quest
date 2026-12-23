@@ -87,6 +87,13 @@ describe("сюжет", () => {
     expect(picked.flags["bedSpot"]).toBe("sofa");
     expect(advance({ ...picked, nodeId: "a3_home" }).nodeId).toBe("a3_home_sofa");
   });
+
+  it("позволяет открыть любую главу напрямую", () => {
+    for (let act = 1; act <= 7; act++) {
+      const state = startStateAtAct(act);
+      expect(getNode(state.nodeId).act).toBe(act);
+    }
+  });
 });
 
 describe("корзина", () => {
@@ -184,6 +191,21 @@ describe("рисунки следуют за выбором", () => {
       expect(Boolean(duo || alina || sasha || cat || car), node.id).toBe(true);
       expect(stageFor(node, { bags: "sasha", bedSpot: "sofa" }).props, node.id).toBeUndefined();
     }
+  });
+
+  it("после открытия коробки объятие использует выбранную одежду обоих", () => {
+    const hug = at("d2_love_hug", { alinaDay: "dress", sashaDay: "flannel" });
+    expect(hug.scene).toBeUndefined();
+    expect(hug.duo).toBe("hug");
+    expect(hug.sprite).toEqual({
+      alina: "alina-day-dress-happy",
+      sasha: "sasha-day-flannel-happy",
+    });
+  });
+
+  it("акт 7 проходит в отдельной оранжерее", () => {
+    expect(getNode("d2_room").bg).toBe("greenhouse");
+    expect(NODES.filter((node) => node.act === 7).every((node) => node.bg === "greenhouse")).toBe(true);
   });
 });
 
