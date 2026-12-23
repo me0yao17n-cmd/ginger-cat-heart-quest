@@ -86,6 +86,10 @@ export function stageFor(node: StoryNode, flags: Flags): Stage {
     return node.stage;
   }
   let stage: Stage = node.stage.home ? { ...node.stage, wear } : node.stage;
+  // Keep the chosen home outfit while allowing the available sad Alina variants to show.
+  if (node.stage.home && node.stage.alina === "sad" && ["acdc", "hoodie"].includes(wear.alina)) {
+    stage = { ...stage, sprite: { alina: `alina-home-${wear.alina}-sad` } };
+  }
   if (node.act >= DAY_TWO_ACT) {
     const sprite = daySprites(stage, flags);
     if (sprite.alina || sprite.sasha) stage = { ...stage, sprite };
