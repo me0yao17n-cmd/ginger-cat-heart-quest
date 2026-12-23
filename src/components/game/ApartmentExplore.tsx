@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Sprite } from "./Sprite";
+import { SPRITE_URLS } from "@/game/assets";
 
 type Room = "living" | "kitchen" | "bedroom" | "stairs";
 const MAP_W = 800;
@@ -104,13 +104,8 @@ export function ApartmentExplore({ onClose, spriteName }: { onClose: () => void;
           </g>)}
           <g transform={`translate(${pos.x} ${pos.y})`}>
             <ellipse cx="0" cy="36" rx="18" ry="7" fill="#160e20" opacity=".7"/>
-            <g transform={`scale(${facing} 1)`}>
-              <rect x="-12" y="7" width="24" height="24" fill="#e8c0a9" stroke="#35263e" strokeWidth="3"/>
-              <rect x="-14" y="4" width="28" height="12" fill="#382238"/>
-              <rect x="-16" y="12" width="7" height="17" fill="#382238"/><rect x="9" y="12" width="7" height="17" fill="#382238"/>
-              <rect x="-13" y="30" width="10" height="8" fill="#e6b0c8"/><rect x="3" y="30" width="10" height="8" fill="#e6b0c8"/>
-              <rect x="-15" y="38" width="11" height="5" fill="#292238"/><rect x="4" y="38" width="11" height="5" fill="#292238"/>
-            </g>
+            {SPRITE_URLS[spriteName] && <image href={SPRITE_URLS[spriteName]} x="-26" y="-18" width="52" height="58" preserveAspectRatio="xMidYMax meet" />}
+>
           </g>
         </svg>
         <div className="pointer-events-none absolute bottom-2 left-2 rounded-sm border border-white/20 bg-[#160d24]/90 px-2 py-1 font-pixel text-[9px] text-white">X: {Math.round(pos.x)} · Y: {Math.round(pos.y)}</div>
