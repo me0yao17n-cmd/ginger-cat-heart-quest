@@ -27,9 +27,6 @@ const SEARCH_SPOTS: SearchSpot[] = [
 
 type Direction = "front" | "back" | "side-left" | "side-right";
 type Motion = "idle" | "walk-a" | "walk-b";
-function spritePath(who: "alina" | "sasha", direction: Direction, motion: Motion) {
-  return `/apartment/sprites/${who}-${direction}-${motion}.png`;
-}
 function directionFromDelta(dx: number, dy: number): Direction {
   if (Math.abs(dx) > Math.abs(dy)) return dx < 0 ? "side-left" : "side-right";
   return dy < 0 ? "back" : "front";
