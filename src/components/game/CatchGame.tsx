@@ -4,6 +4,17 @@ import { sfx } from "@/game/audio";
 import { BG_URLS } from "@/game/assets";
 import { FallbackDuo } from "./PixelArt";
 
+function PixelKey() {
+  return (
+    <svg viewBox="0 0 32 32" aria-hidden="true" className="h-8 w-8 drop-shadow-[0_2px_0_#160d24]">
+      <path fill="#f3a4d0" d="M10 2h8v3h4v4h4v8h-4v4h-4v4h-4v-4h-4v-4H6v-4H2V9h4V5h4Z"/>
+      <path fill="#ffe0f1" d="M10 5h6v3h-6zM6 10h4v4H6z"/>
+      <path fill="#a84e91" d="M18 9h4v4h-4zM14 17h4v4h-4zM10 21h4v4h-4z"/>
+      <path fill="#f3a4d0" d="M22 18h6v4h-6zM18 22h4v4h-4zM14 26h4v4h-4z"/>
+    </svg>
+  );
+}
+
 /** «Квадратный чердак». Inside the story `onDone` moves on; from the title screen it is a free game. */
 export function CatchGame({ onDone, onSkip }: { onDone?: () => void; onSkip?: () => void }) {
   const [round, setRound] = useState<CatchRound>(newCatch);
@@ -100,10 +111,10 @@ export function CatchGame({ onDone, onSkip }: { onDone?: () => void; onSkip?: ()
           <span
             key={item.id}
             aria-hidden="true"
-            className="absolute -translate-x-1/2 -translate-y-1/2 text-4xl"
+            className="absolute -translate-x-1/2 -translate-y-1/2"
             style={{ left: `${item.x}%`, top: `${item.y}%` }}
           >
-            {item.kind === "key" ? "🔑" : "🌫️"}
+            {item.kind === "key" ? <PixelKey /> : "🌫️"}
           </span>
         ))}
         <div className="absolute bottom-0 w-[30%] -translate-x-1/2" style={{ left: `${round.x}%` }}>
