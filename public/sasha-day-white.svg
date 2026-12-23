@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 384" shape-rendering="crispEdges">
+<g>
+<ellipse cx="128" cy="372" rx="74" ry="8" fill="#171326" opacity=".55"/>
+<path fill="#25283d" d="M83 268h39v78H96v20H69v-20h14zM137 268h39v78h-13v20h-28v-20h2z"/>
+<path fill="#10111b" d="M69 352h42v17H62v-9zM145 352h42v17h-49v-9z"/>
+<path fill="#dba982" d="M108 88h40v35h-40z"/><path fill="#e9bd98" d="M82 42h92v77H82z"/>
+<path fill="#d49a7c" d="M82 91h11v17H82zM163 91h11v17h-11z"/>
+<path fill="#211b29" d="M77 53h12V35h17V24h48v11h20v18h10v35h-13V65h-10V54h-64v12H86v26H77z"/>
+<path fill="#171522" d="M89 40h16V28h47v10h20v24h-14V49h-58v13H89z"/>
+<path fill="#2a2030" d="M93 72h13v7H93zM151 72h13v7h-13z"/><path fill="#251b27" d="M101 94h12v6h-12zM145 94h12v6h-12z"/>
+<path fill="#a96f62" d="M119 109h20v5h-20z"/>
+<!-- roomy white hoodie -->
+<path fill="#d9dce6" d="M87 126h82l24 21 21 85-22 13-13-38v67H77v-67l-13 38-22-13 21-85z"/>
+<path fill="#f4f3ef" d="M87 126l18-10h46l18 10-22 36h-38z"/>
+<path fill="#b9becd" d="M126 126h5v153h-5z"/>
+<path fill="#c5cad7" d="M81 145h13v112H81zM162 145h13v112h-13z"/>
+<path fill="#f8f7f2" d="M111 164h34v4h-34z"/>
+<path fill="#c4c9d5" d="M86 222h31v28H86zM139 222h31v28h-31z"/>
+<path fill="#aeb4c3" d="M82 254h26v9H82zM148 254h26v9h-26zM43 229h22v12H43zM191 229h22v12h-22z"/>
+<path fill="#e0ad89" d="M43 241h18v21H43zM195 241h18v21h-18z"/>
+</g></svg>
