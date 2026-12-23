@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { MouseEvent } from "react";
-import apartmentMap from "@/assets/apartment/apartment-map.jpg";
+const apartmentMap = "/apartment/apartment-background.png";
 
 type Point = { x: number; y: number };
 type DoorId = "bedroom" | "kitchen" | "storage" | "living";
@@ -24,47 +24,24 @@ const SEARCH_SPOTS: SearchSpot[] = [
   { id: "fridge", x: 710, y: 220, label: "Холодильник", result: "На полке лежит записка и любимый йогурт. Ключа тут нет." },
 ];
 
-function PixelAvatar({ who, x, y, facing }: { who: "alina" | "sasha"; x: number; y: number; facing: number }) {
-  const alina = who === "alina";
+type Direction = "front" | "back" | "side-left" | "side-right";
+type Motion = "idle" | "walk-a" | "walk-b";
+function spritePath(who: "alina" | "sasha", direction: Direction, motion: Motion) {
+  return `/apartment/sprites/${who}-${direction}-${motion}.png`;
+}
+function directionFromDelta(dx: number, dy: number): Direction {
+  if (Math.abs(dx) > Math.abs(dy)) return dx < 0 ? "side-left" : "side-right";
+  return dy < 0 ? "back" : "front";
+}
+function PixelAvatar({ who, x, y, direction, motion }: {
+  who: "alina" | "sasha"; x: number; y: number; direction: Direction; motion: Motion;
+}) {
+  const width = who === "alina" ? 48 : 43;
+  const height = who === "alina" ? 76 : 72;
   return (
-    <g transform={`translate(${x} ${y}) scale(${facing} 1)`} shapeRendering="crispEdges">
-      <ellipse cx="0" cy="2" rx="13" ry="4" fill="#100a19" opacity=".55" />
-      {alina ? (
-        <>
-          <path d="M-10 -43h20v9h5v23h-4v9h-5v-5H4v8h-8v-5h-5v-8h-5v-10h-4v-16h5z" fill="#211321" stroke="#100b16" strokeWidth="2"/>
-          <path d="M-9 -39h5v-4h9v4h6v10h-4v-7H-6v8h-5z" fill="#39243a"/>
-          <path d="M-7 -39h14v15H-7z" fill="#e9b8b4"/>
-          <path d="M-9 -41h18v6h-4v-2H-2v3h-7z" fill="#2a192b"/>
-          <path d="M-8 -34h4v4h-4zM4 -34h4v4H4z" fill="#241727"/>
-          <path d="M-8 -31h7v5h-7zM2 -31h7v5H2z" fill="none" stroke="#110d18" strokeWidth="2"/>
-          <path d="M-1 -29h3" stroke="#110d18" strokeWidth="2"/>
-          <path d="M-2 -24h4" stroke="#a96876" strokeWidth="1"/>
-          <path d="M-8 -22h16l5 7-3 13H-10l-3-13z" fill="#17131f" stroke="#100b16" strokeWidth="2"/>
-          <path d="M-8 -21h5v4h-5zM3 -21h5v4H3z" fill="#3a293d"/>
-          <path d="M-12 -16h4v9h-4zM8 -16h4v9H8z" fill="#241a2b"/>
-          <path d="M-9 -3h18l3 8H-12z" fill="#211725" stroke="#100b16" strokeWidth="2"/>
-          <path d="M-6 -2v8M0 -2v8M6 -2v8" stroke="#4a344d" strokeWidth="1"/>
-          <path d="M-7 5h5v8h-5zM2 5h5v8H2z" fill="#e6d7e4"/>
-          <path d="M-9 12h8v4h-9zM1 12h8v4H1z" fill="#393044" stroke="#120d19" strokeWidth="1"/>
-          <path d="M-9 14h8M1 14h8" stroke="#eee1ed" strokeWidth="1"/>
-          <path d="M-11 -35h3v18h-3v7h-3v-18h3zM9 -35h3v19h-3v6H6v-18h3z" fill="#2b1a2c"/>
-          <path d="M-10 -34h2v8h-2zM10 -32h2v7h-2z" fill="#5a3a57"/>
-        </>
-      ) : (
-        <>
-          <path d="M-8 -40h16v15h-16z" fill="#d9a8a2" stroke="#211722" strokeWidth="2"/>
-          <path d="M-7 -39h14v4H-7z" fill="#c38f91"/>
-          <path d="M-6 -31h4v2h-4zM2 -31h4v2H2z" fill="#211722"/>
-          <path d="M-2 -25h4" stroke="#98616b" strokeWidth="1"/>
-          <path d="M-8 -23h16l7 7-3 14H-12l-3-14z" fill="#17141f" stroke="#100b16" strokeWidth="2"/>
-          <path d="M-7 -22h14v4H-7z" fill="#2a2431"/>
-          <path d="M-13 -16h5v10h-5zM8 -16h5v10H8z" fill="#211b29"/>
-          <path d="M-10 -2h20l-2 12h-6l-2-7-2 7h-7z" fill="#211d29" stroke="#100b16" strokeWidth="2"/>
-          <path d="M-9 2h5v4h-5zM4 2h5v4H4z" fill="#3b3443"/>
-          <path d="M-8 10h7v5h-8zM2 10h7v5H2z" fill="#37313e" stroke="#100b16" strokeWidth="1"/>
-          <path d="M-9 14h8M1 14h8" stroke="#d7cbdc" strokeWidth="2"/>
-        </>
-      )}
+    <g>
+      <ellipse cx={x} cy={y - 2} rx={width * 0.34} ry="5" fill="#100a19" opacity=".55" />
+      <image href={spritePath(who, direction, motion)} x={x - width / 2} y={y - height} width={width} height={height} preserveAspectRatio="xMidYMax meet" style={{ imageRendering: "pixelated" }} />
     </g>
   );
 }
@@ -72,11 +49,13 @@ function PixelAvatar({ who, x, y, facing }: { who: "alina" | "sasha"; x: number;
 export function ApartmentExplore({ onClose, spriteName }: { onClose: () => void; spriteName: string }) {
   const [pos, setPos] = useState<Point>({ x: 390, y: 315 });
   const [facing, setFacing] = useState(1);
+  const [walkFrame, setWalkFrame] = useState<Motion>("idle");
   const [message, setMessage] = useState("Новая задача: найди розовый ключ от комнаты с коробками. Осматривай мебель и заглядывай в ящики.");
   const [inventory, setInventory] = useState<string[]>([]);
   const [searched, setSearched] = useState<string[]>([]);
   const [openDoors, setOpenDoors] = useState<DoorId[]>(["bedroom", "kitchen", "living"]);
   const [companion, setCompanion] = useState<Point>({ x: 425, y: 315 });
+  const [companionDirection, setCompanionDirection] = useState<Direction>("side-left");
   const [destination, setDestination] = useState<Point | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
   const positionRef = useRef(pos);
@@ -87,6 +66,7 @@ export function ApartmentExplore({ onClose, spriteName }: { onClose: () => void;
     setCompanion(previous => {
       const dx = pos.x - previous.x;
       const dy = pos.y - previous.y;
+      if (Math.hypot(dx, dy) > 0.5) setCompanionDirection(directionFromDelta(dx, dy));
       const distance = Math.hypot(dx, dy);
       if (distance < 28) return previous;
       const step = Math.min(13, distance - 22);
@@ -127,7 +107,7 @@ export function ApartmentExplore({ onClose, spriteName }: { onClose: () => void;
   }, []);
 
   useEffect(() => {
-    if (!destination) return;
+    if (!destination) { setWalkFrame("idle"); return; }
     const timer = window.setInterval(() => {
       const current = positionRef.current;
       const dx = destination.x - current.x;
@@ -135,6 +115,7 @@ export function ApartmentExplore({ onClose, spriteName }: { onClose: () => void;
       const distance = Math.hypot(dx, dy);
       if (distance < 5) {
         setDestination(null);
+        setWalkFrame("idle");
         return;
       }
       const step = Math.min(5, distance);
@@ -151,6 +132,7 @@ export function ApartmentExplore({ onClose, spriteName }: { onClose: () => void;
         return;
       }
       if (dx) setFacing(dx > 0 ? 1 : -1);
+      setWalkFrame(previous => previous === "walk-a" ? "walk-b" : "walk-a");
       positionRef.current = { x: nx, y: ny };
       setPos({ x: nx, y: ny });
     }, 30);
@@ -235,8 +217,9 @@ export function ApartmentExplore({ onClose, spriteName }: { onClose: () => void;
         <button type="button" onClick={onClose} className="pixel-btn min-h-10 bg-secondary px-3 font-body text-base text-secondary-foreground">К сюжету ×</button>
       </div>
       <div className="relative mx-auto w-full overflow-hidden border-[3px] border-[#9b78a8] bg-[#21172c] shadow-[0_8px_0_#100818]">
-        <svg ref={svgRef} onClick={handleMapTap} viewBox="0 0 800 600" role="img" aria-label="Квартира с гостиной, кухней, спальней и комнатой с коробками" className="block h-auto w-full select-none">
-          <image href={apartmentMap} x="0" y="0" width="800" height="600" preserveAspectRatio="xMidYMid slice" />
+        <svg ref={svgRef} onClick={handleMapTap} viewBox="0 0 800 450" role="img" aria-label="Квартира с гостиной, кухней, спальней и комнатой с коробками" className="block h-auto w-full select-none">
+          <image href={apartmentMap} x="0" y="0" width="800" height="450" preserveAspectRatio="none" />
+          <g transform="scale(1 0.75)">
           <rect x="8" y="8" width="784" height="584" fill="none" stroke="#bd8eb7" strokeWidth="5" opacity=".8" />
           {DOORS.map(door => (
             <g key={door.id} onClick={e => { e.stopPropagation(); setWalkTarget({ x: door.x - 34, y: door.y + 28 }); }} style={{ cursor: "pointer" }}>
@@ -252,8 +235,8 @@ export function ApartmentExplore({ onClose, spriteName }: { onClose: () => void;
               <text x={spot.x} y={spot.y+5} textAnchor="middle" fontSize="13" fill="#2a1733">{searched.includes(spot.id) ? "✓" : "?"}</text>
             </g>
           ))}
-          <g transform={`translate(${companion.x} ${companion.y - 5}) scale(1.35)`}><PixelAvatar who="sasha" x={0} y={0} facing={1} /></g>
-          <g transform={`translate(${pos.x} ${pos.y}) scale(1.35)`}><PixelAvatar who="alina" x={0} y={0} facing={facing} /></g>
+          <PixelAvatar who="sasha" x={companion.x} y={companion.y} direction={companionDirection} motion={destination ? walkFrame : "idle"} />
+          <PixelAvatar who="alina" x={pos.x} y={pos.y} direction={destination ? directionFromDelta(destination.x - pos.x, destination.y - pos.y) : facing === 1 ? "side-right" : "side-left"} motion={destination ? walkFrame : "idle"} />
           {nearest ? (
             <g pointerEvents="none">
               <rect x={Math.max(8, Math.min(640, nearest.x - 85))} y={Math.max(8, nearest.y - 55)} width="170" height="28" rx="5" fill="#1a1025" stroke="#f0a7d1" strokeWidth="2" />
