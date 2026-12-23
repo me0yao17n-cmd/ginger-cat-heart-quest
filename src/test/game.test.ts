@@ -194,6 +194,13 @@ describe("рисунки следуют за выбором", () => {
     }
   });
 
+  it("грустная эмоция Алины не сбрасывает выбранную домашнюю одежду", () => {
+    expect(at("a4_talk", { alinaWear: "acdc", sashaWear: "black" }).sprite).toEqual({
+      alina: "alina-home-acdc-sad",
+    });
+    expect(at("a4_talk", { alinaWear: "pajama", sashaWear: "grey" }).sprite).toBeUndefined();
+  });
+
   it("после открытия коробки объятие использует выбранную одежду обоих", () => {
     const hug = at("d2_love_hug", { alinaDay: "dress", sashaDay: "flannel" });
     expect(hug.scene).toBeUndefined();
