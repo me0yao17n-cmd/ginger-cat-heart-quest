@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { MouseEvent } from "react";
-const apartmentMap = "/apartment/apartment-background.webp";
+const apartmentMap = "/apartment/apartment-background.svg";
 const characterSheet = "/apartment/characters-spritesheet-transparent.webp";
 
 type Point = { x: number; y: number };
