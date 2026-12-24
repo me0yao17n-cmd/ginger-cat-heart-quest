@@ -31,7 +31,6 @@ import { FallbackCat, FallbackDuo, FallbackPerson, FallbackProp, Icon, ItemIcon 
 import { Backdrop, Sprite } from "./Sprite";
 import { Atmosphere } from "./Atmosphere";
 import { SceneFx } from "./SceneFx";
-import { GreenhouseCharacterRig } from "./GreenhouseCharacterRig";
 import { CatchGame } from "./CatchGame";
 import { SparkGame } from "./SparkGame";
 import { HARD_RULES } from "@/game/sparks";
@@ -447,7 +446,6 @@ function Play({
         ) : scene ? (
           <>
             <SceneFx key={scene} scene={scene} motion={settings.motion} />
-            {node.id === "d2_room9" ? <GreenhouseCharacterRig motion={settings.motion} /> : null}
           </>
         ) : (
           <>
