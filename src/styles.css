@@ -602,3 +602,115 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .atmosphere[data-bg] .room-light { transition: none; }
 }
+
+
+/* ── Cinematic light on full-frame illustrations ──
+   Story cues now affect illustrated cutscenes as well as painted-room scenes. */
+.scene-fx { isolation: isolate; }
+.scene-fx::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 38%, transparent 34%, oklch(0.05 0.04 280 / 0.2) 100%);
+  transition: opacity 420ms steps(6), background 420ms steps(6);
+}
+.scene-fx > * { position: relative; z-index: 1; }
+.scene-fx[data-light="dusk"]::before {
+  background:
+    linear-gradient(180deg, oklch(0.19 0.12 285 / 0.22), oklch(0.07 0.07 285 / 0.46)),
+    radial-gradient(ellipse at 52% 32%, oklch(0.54 0.13 300 / 0.12), transparent 72%);
+}
+.scene-fx[data-light="dark"]::before {
+  background:
+    radial-gradient(ellipse 35% 40% at 52% 52%, oklch(0.2 0.1 292 / 0.08), oklch(0.045 0.045 285 / 0.82) 100%),
+    linear-gradient(180deg, oklch(0.055 0.05 285 / 0.5), oklch(0.04 0.04 285 / 0.7));
+}
+.scene-fx[data-light="phone"]::before {
+  background:
+    radial-gradient(ellipse 32% 45% at 23% 54%, oklch(0.92 0.08 94 / 0.58), oklch(0.78 0.09 205 / 0.14) 58%, transparent 100%),
+    linear-gradient(180deg, oklch(0.05 0.05 285 / 0.56), oklch(0.05 0.05 285 / 0.32));
+}
+.scene-fx[data-light="garland"]::before {
+  background:
+    radial-gradient(ellipse 20% 28% at 16% 18%, oklch(0.94 0.15 88 / 0.52), transparent 100%),
+    radial-gradient(ellipse 26% 34% at 80% 26%, oklch(0.9 0.13 84 / 0.3), transparent 100%),
+    linear-gradient(180deg, oklch(0.07 0.05 292 / 0.32), oklch(0.07 0.05 292 / 0.42));
+}
+.scene-fx[data-light="pop"]::before {
+  background: oklch(0.96 0.08 88 / 0.92);
+  animation: scene-bulb-pop 1050ms steps(6) forwards;
+}
+@keyframes scene-bulb-pop {
+  0% { opacity: 1; }
+  13% { opacity: 0.08; }
+  24% { opacity: 0.92; }
+  40% { opacity: 0.06; }
+  100% { opacity: 0; }
+}
+.game-scene:has(.scene-fx) .scene-cast { z-index: 4; }
+
+/* Contact shadows ground the waist-up sprites in the room instead of letting them float. */
+.scene-person, .scene-duo, .scene-cat {
+  position: relative;
+  isolation: isolate;
+  transition: filter 360ms steps(6);
+}
+.scene-person::before, .scene-duo::before, .scene-cat::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 17%;
+  right: 17%;
+  bottom: 0;
+  height: 8%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, oklch(0.035 0.025 280 / 0.72), oklch(0.035 0.025 280 / 0.24) 54%, transparent 78%);
+  filter: blur(2px);
+  pointer-events: none;
+}
+.scene-duo::before { left: 12%; right: 12%; height: 9%; }
+.scene-cat::before { left: 10%; right: 10%; height: 15%; }
+
+/* Colour temperature of the bounce light follows the room. */
+.game-scene:has(.atmosphere[data-bg="parking"]) .scene-person,
+.game-scene:has(.atmosphere[data-bg="yard"]) .scene-person,
+.game-scene:has(.atmosphere[data-bg="parking"]) .scene-duo,
+.game-scene:has(.atmosphere[data-bg="yard"]) .scene-duo {
+  filter: drop-shadow(0 4px 3px oklch(0.035 0.04 265 / 0.58)) drop-shadow(0 0 5px oklch(0.66 0.12 235 / 0.16));
+}
+.game-scene:has(.atmosphere[data-bg="living"]) .scene-person,
+.game-scene:has(.atmosphere[data-bg="home"]) .scene-person,
+.game-scene:has(.atmosphere[data-bg="kitchen"]) .scene-person {
+  filter: drop-shadow(0 4px 3px oklch(0.035 0.035 285 / 0.52)) drop-shadow(0 0 5px oklch(0.86 0.12 78 / 0.15));
+}
+.game-scene:has(.atmosphere[data-bg="bedroom"]) .scene-person,
+.game-scene:has(.atmosphere[data-bg="attic"]) .scene-person,
+.game-scene:has(.atmosphere[data-bg="stairs"]) .scene-person {
+  filter: drop-shadow(0 4px 3px oklch(0.025 0.03 285 / 0.68)) drop-shadow(0 0 5px oklch(0.62 0.1 255 / 0.14));
+}
+.game-scene:has(.atmosphere[data-bg="greenhouse"]) .scene-person,
+.game-scene:has(.atmosphere[data-bg="greenhouse"]) .scene-duo {
+  filter: drop-shadow(0 4px 3px oklch(0.035 0.035 285 / 0.52)) drop-shadow(0 0 6px oklch(0.7 0.14 150 / 0.18));
+}
+.game-scene:has(.atmosphere[data-bg="shop"]) .scene-person,
+.game-scene:has(.atmosphere[data-bg="checkout"]) .scene-person {
+  filter: drop-shadow(0 4px 3px oklch(0.04 0.03 280 / 0.42)) drop-shadow(0 0 4px oklch(0.9 0.04 95 / 0.12));
+}
+
+/* A tiny ambient pulse makes existing light pools feel powered, not painted on. */
+.scene-fx[data-moving="true"]::before { animation: scene-ambient-breathe 6s steps(8) infinite alternate; }
+.scene-fx[data-light="pop"]::before { animation: scene-bulb-pop 1050ms steps(6) forwards; }
+@keyframes scene-ambient-breathe {
+  from { opacity: 0.82; }
+  to { opacity: 1; }
+}
+[data-motion="false"] .scene-fx::before,
+[data-motion="false"] .scene-person::before,
+[data-motion="false"] .scene-duo::before,
+[data-motion="false"] .scene-cat::before { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .scene-fx::before { animation: none !important; }
+  .scene-person, .scene-duo, .scene-cat { transition: none; }
+}
