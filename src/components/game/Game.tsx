@@ -236,6 +236,7 @@ function Cast({ stage, speaker, mode, talking, onPet }: { stage: Stage; speaker:
           data-emo={stage.sasha}
           data-wear={stage.wear?.sasha}
           data-testid="sasha"
+          data-voice="sasha"
           data-talking={talking && speaker === "sasha"}
           className={cn("scene-person h-full w-[43%] max-w-[360px] transition-[filter]", dim("sasha"))}
         >
