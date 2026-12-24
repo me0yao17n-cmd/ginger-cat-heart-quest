@@ -1,4 +1,5 @@
 import { hasNode, type GameState } from "./engine";
+import { SHOP_ITEMS } from "./story";
 import type { NameMode } from "./names";
 
 export interface Settings {
@@ -51,13 +52,15 @@ export function loadSave(): GameState | null {
   }
   const sparks = data["sparks"];
   const basket = data["basket"];
+  const validItemIds = new Set(SHOP_ITEMS.map((item) => item.id));
+  const cleanBasket = Array.isArray(basket)
+    ? [...new Set(basket.filter((id): id is string => typeof id === "string" && validItemIds.has(id)))]
+    : [];
   return {
     nodeId,
     flags,
-    sparks: typeof sparks === "number" && Number.isFinite(sparks) ? sparks : 0,
-    basket: Array.isArray(basket)
-      ? basket.filter((id): id is string => typeof id === "string")
-      : [],
+    sparks: typeof sparks === "number" && Number.isFinite(sparks) ? Math.max(0, Math.floor(sparks)) : 0,
+    basket: cleanBasket,
   };
 }
 
