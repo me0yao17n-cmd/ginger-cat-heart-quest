@@ -32,6 +32,14 @@ describe("прогулка по квартире", () => {
     expect(locked.walk.items).toEqual([]);
   });
 
+  it("входную дверь можно закрыть после того, как кот вошёл", () => {
+    const ready = { ...newWalk(), task: "knock" as const };
+    const opened = useDoor(ready, "entrance").walk;
+    expect(opened.open).toContain("entrance");
+    const closed = useDoor(opened, "entrance").walk;
+    expect(closed.open).not.toContain("entrance");
+  });
+
   it("входная дверь не открывается раньше задания", () => {
     expect(useDoor(newWalk(), "entrance").walk.open).not.toContain("entrance");
   });
