@@ -15,11 +15,10 @@ export interface Frame {
 const ALPHA = 40;
 const TOLERANCE = 26;
 
-const CARDINAL_DIRECTIONS: readonly (readonly [number, number])[] = [
-  [-1, 0],
-  [1, 0],
-  [0, -1],
-  [0, 1],
+const FRINGE_DIRECTIONS: readonly (readonly [number, number])[] = [
+  [-1, -1], [0, -1], [1, -1],
+  [-1, 0],             [1, 0],
+  [-1, 1],  [0, 1],  [1, 1],
 ];
 
 /** Makes a flat (or checkered) backdrop transparent, starting from the edges of the picture. */
@@ -136,7 +135,7 @@ export function trimLightFringe(frame: Frame): Frame {
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
     const p = y * width + x;
     if (!isPale(p * 4)) continue;
-    const touchesTransparent = CARDINAL_DIRECTIONS.some((direction) => {
+    const touchesTransparent = FRINGE_DIRECTIONS.some((direction) => {
       const dx = direction[0] ?? 0;
       const dy = direction[1] ?? 0;
       const nx = x + dx, ny = y + dy;
@@ -148,7 +147,7 @@ export function trimLightFringe(frame: Frame): Frame {
     const p = queue[head] as number;
     pixels[p * 4 + 3] = 0;
     const x = p % width, y = Math.floor(p / width);
-    for (const direction of CARDINAL_DIRECTIONS) {
+    for (const direction of FRINGE_DIRECTIONS) {
       const dx = direction[0] ?? 0;
       const dy = direction[1] ?? 0;
       const nx = x + dx, ny = y + dy;
