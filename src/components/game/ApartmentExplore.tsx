@@ -229,6 +229,7 @@ export function ApartmentExplore({ walk, onWalk, onClose }: {
   const sashaStep = path.length && sashaFrame > 0 ? Math.floor(sashaFrame / 5) : null;
   const actionText = !near ? "Подойди к кружку или двери"
     : near.kind === "spot" ? `Осмотреть: ${near.spot.label}`
+    : near.door.id === "wardrobe" && walk.open.includes("wardrobe") ? "Шкаф уже открыт"
     : `${walk.open.includes(near.door.id) ? "Закрыть" : "Открыть"}: ${near.door.label}`;
   const restart = () => {
     onWalk(newWalk());
