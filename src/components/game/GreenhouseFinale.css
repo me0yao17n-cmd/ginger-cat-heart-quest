@@ -153,7 +153,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .greenhouse-finale *,
-  .game-scene[data-node="d2_room9"] .greenhouse-person,\n  .game-scene[data-node="d2_room9"] [data-testid="cat"] {
+  .game-scene[data-node="d2_room9"] .greenhouse-person,
+  .game-scene[data-node="d2_room9"] [data-testid="cat"] {
     animation: none !important;
   }
 }
