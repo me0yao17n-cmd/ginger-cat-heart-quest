@@ -31,6 +31,7 @@ import { FallbackCat, FallbackDuo, FallbackPerson, FallbackProp, Icon, ItemIcon 
 import { Backdrop, Sprite } from "./Sprite";
 import { Atmosphere } from "./Atmosphere";
 import { SceneFx } from "./SceneFx";
+import { GreenhouseFinale } from "./GreenhouseFinale";
 import { CatchGame } from "./CatchGame";
 import { SparkGame } from "./SparkGame";
 import { HARD_RULES } from "@/game/sparks";
@@ -452,6 +453,7 @@ function Play({
               {...(node.id === "a3_touch" ? { onPet: () => { sfx("purr"); answer(0); } } : {})} />
           </>
         )}
+        {node.id === "d2_room9" && !scene ? <GreenhouseFinale motion={settings.motion} /> : null}
         {scene ? null : <Atmosphere bg={node.bg} motion={settings.motion} flicker={LAMP_FLICKER.has(node.id)} />}
         {node.stage.fx === "spark" && !scene ? <Sparks /> : null}
       </div>
