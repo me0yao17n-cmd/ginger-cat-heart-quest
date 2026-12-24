@@ -22,6 +22,24 @@ describe("прогулка по квартире", () => {
     expect(route.every((point) => canStand(point, ["kitchen"]))).toBe(true);
   });
 
+  it("единая конфигурация мебели управляет отображением, коллизиями и точками взаимодействия", async () => {
+    const { APARTMENT_FURNITURE } = await import("@/game/apartment");
+    expect(APARTMENT_FURNITURE).toHaveLength(SPOTS.length);
+    for (const object of APARTMENT_FURNITURE) {
+      const spot = SPOTS.find((entry) => entry.id === object.id);
+      expect(spot, object.label).toMatchObject({
+        x: object.interaction.x,
+        y: object.interaction.y,
+        label: object.label,
+      });
+      const centre = {
+        x: object.collision.x + object.collision.w / 2,
+        y: object.collision.y + object.collision.h / 2,
+      };
+      expect(canStand(centre, ["kitchen", "living"]), object.label).toBe(false);
+    }
+  });
+
   it("мебель блокирует проход, но точки взаимодействия остаются достижимыми", () => {
     expect(canStand({ x: 310, y: 335 }, [])).toBe(false); // bed
     expect(canStand({ x: 1280, y: 762 }, ["living"])).toBe(false); // coffee table
