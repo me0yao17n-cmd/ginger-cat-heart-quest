@@ -7,7 +7,7 @@ import {
   FLOORS, canStand, findPath, nearestTarget, newWalk, searchSpot, smoothPath, stepBy, useDoor as toggleDoor,
 } from "@/game/apartment";
 import type { Door, Point, Target, Walk } from "@/game/apartment";
-import { sfx } from "@/game/audio";
+import { footstep, setApartmentAmbience, sfx } from "@/game/audio";
 import { useWalkSprites } from "./walkSprites";
 import { FurnitureLayer } from "./FurnitureLayer";
 import type { WalkSet } from "./walkSprites";
@@ -100,6 +100,11 @@ export function ApartmentExplore({ walk, onWalk, onClose }: {
   const [wholeMap, setWholeMap] = useState(false);
   const [message, setMessage] = useState("Коснись пола, чтобы идти. Коснись кружка или двери — Алина подойдёт и проверит.");
   const sprites = useWalkSprites(characterSheet);
+
+  useEffect(() => {
+    setApartmentAmbience(true);
+    return () => setApartmentAmbience(false);
+  }, []);
   const svgRef = useRef<SVGSVGElement | null>(null);
 
   const view = wholeMap
@@ -127,7 +132,12 @@ export function ApartmentExplore({ walk, onWalk, onClose }: {
     }
     onWalk(outcome.walk);
     setMessage(outcome.message);
-    sfx(outcome.sound);
+    if (target.kind === "door") {
+      sfx("door");
+      if (outcome.sound !== "blip") sfx(outcome.sound);
+    } else {
+      sfx(outcome.sound);
+    }
   }, [walk, alina, sasha, onWalk]);
 
   const goTo = useCallback((point: Point, target: Target | null) => {
