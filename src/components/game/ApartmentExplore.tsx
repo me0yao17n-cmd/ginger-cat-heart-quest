@@ -3,10 +3,10 @@ import type { Dispatch, MouseEvent, SetStateAction } from "react";
 import apartmentAsset from "@/assets/apartment/apartment.webp.asset.json";
 import charactersAsset from "@/assets/apartment/characters.png.asset.json";
 import {
-  DOORS, ITEM_LABELS, SPOTS, START, TASK_TEXT, WORLD,
-  FLOORS, canStand, findPath, nearestTarget, newWalk, searchSpot, smoothPath, stepBy, useDoor as toggleDoor,
+  DOORS, ITEM_LABELS, MISSION_DONE_TEXT, SPOTS, START, WORLD, missionDone, missionText,
+  FLOORS, canStand, findPath, nearestTarget, searchSpot, smoothPath, stepBy, useDoor as toggleDoor,
 } from "@/game/apartment";
-import type { Door, Point, Target, Walk } from "@/game/apartment";
+import type { Door, Mission, Point, Target, Walk } from "@/game/apartment";
 import { sfx } from "@/game/audio";
 import { useWalkSprites } from "./walkSprites";
 import { FurnitureLayer } from "./FurnitureLayer";
@@ -85,11 +85,15 @@ const targetLabel = (t: Target): string => (t.kind === "door" ? t.door.label : t
 const sameTarget = (a: Target, b: Target) => targetLabel(a) === targetLabel(b);
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
-export function ApartmentExplore({ walk, onWalk, onClose }: {
+export function ApartmentExplore({ walk, onWalk, mission, intro, onFinish }: {
   walk: Walk;
   onWalk: Dispatch<SetStateAction<Walk>>;
-  onClose: () => void;
+  mission: Mission;
+  /** The line of the story that sends the player into the apartment. */
+  intro: string;
+  onFinish: (done: boolean) => void;
 }) {
+  const done = missionDone(mission, walk);
   const [alina, setAlina] = useState<Hero>({ ...START, direction: "front" });
   const [sasha, setSasha] = useState<Hero>({ x: START.x + 90, y: START.y, direction: "side-left" });
   const [path, setPath] = useState<Point[]>([]);
@@ -99,7 +103,7 @@ export function ApartmentExplore({ walk, onWalk, onClose }: {
   const [sashaPath, setSashaPath] = useState<Point[]>([]);
   const [sashaRoams, setSashaRoams] = useState(true);
   const [wholeMap, setWholeMap] = useState(false);
-  const [message, setMessage] = useState("Коснись пола, чтобы идти. Коснись кружка или двери — Алина подойдёт и проверит.");
+  const [message, setMessage] = useState(`${intro} Коснись кружка или двери, чтобы подойти.`);
   const sprites = useWalkSprites(characterSheet);
   const svgRef = useRef<SVGSVGElement | null>(null);
 
@@ -113,6 +117,7 @@ export function ApartmentExplore({ walk, onWalk, onClose }: {
       };
 
   const interact = useCallback((target: Target) => {
+    if (done) return;
     let outcome;
     if (target.kind === "door") {
       const passage = target.door.passage;
@@ -127,14 +132,14 @@ export function ApartmentExplore({ walk, onWalk, onClose }: {
       outcome = searchSpot(walk, target.spot.id);
     }
     onWalk(outcome.walk);
-    setMessage(outcome.message);
+    setMessage(missionDone(mission, outcome.walk) ? MISSION_DONE_TEXT[mission] : outcome.message);
     if (target.kind === "door") {
       sfx("door");
       if (outcome.sound !== "blip") sfx(outcome.sound);
     } else {
       sfx(outcome.sound);
     }
-  }, [walk, alina, sasha, onWalk]);
+  }, [walk, alina, sasha, onWalk, mission, done]);
 
   const goTo = useCallback((point: Point, target: Target | null) => {
     let to = point;
@@ -286,25 +291,14 @@ export function ApartmentExplore({ walk, onWalk, onClose }: {
     : near.kind === "spot" ? `Осмотреть: ${near.spot.label}`
     : near.door.id === "wardrobe" && walk.open.includes("wardrobe") ? "Шкаф уже открыт"
     : `${walk.open.includes(near.door.id) ? "Закрыть" : "Открыть"}: ${near.door.label}`;
-  const restart = () => {
-    onWalk(newWalk());
-    setAlina({ ...START, direction: "front" });
-    setSasha({ x: START.x + 90, y: START.y, direction: "side-left" });
-    setPath([]);
-    setGoal(null);
-    setSashaPath([]);
-    setSashaFrame(0);
-    setMessage("Начинаем заново. Где же розовый ключ?");
-  };
-
   return (
     <section className="flex flex-col gap-2 px-2 py-2" aria-label="Пиксельная прогулка по квартире">
       <div className="flex items-start justify-between gap-2 border-2 border-primary bg-card px-3 py-2 font-body text-card-foreground">
         <div>
           <p className="font-pixel text-[10px] text-neon-cyan">ЗАДАНИЕ</p>
-          <p className="text-lg">{TASK_TEXT[walk.task]}</p>
+          <p className="text-lg">{missionText(mission, walk)}</p>
         </div>
-        <button type="button" onClick={onClose} className="pixel-btn min-h-10 shrink-0 bg-secondary px-3 text-base text-secondary-foreground">К сюжету ×</button>
+        {done ? null : <button type="button" onClick={() => onFinish(false)} className="pixel-btn min-h-10 shrink-0 bg-secondary px-3 text-base text-secondary-foreground">Пропустить</button>}
       </div>
       <div className="relative w-full overflow-hidden border-[3px] border-[#9b78a8] bg-[#21172c]">
         <svg ref={svgRef} onClick={handleTap} viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} role="img" aria-label="Квартира: спальня, коридор, кухня, прихожая и гостиная" className="block h-auto w-full touch-manipulation select-none">
@@ -335,13 +329,16 @@ export function ApartmentExplore({ walk, onWalk, onClose }: {
           <button type="button" onClick={() => { setSashaRoams((v) => !v); setSashaPath([]); setSashaFrame(0); }} className="pixel-btn bg-night/90 px-2 py-1 font-body text-sm text-white">{sashaRoams ? "Саша: гуляет" : "Саша: отдыхает"}</button>
         </div>
       </div>
-      <button type="button" onClick={() => near && interact(near)} disabled={!near} className="pixel-btn min-h-11 bg-primary px-4 font-body text-base font-bold text-primary-foreground disabled:opacity-40">{actionText}</button>
+      {done ? (
+        <button type="button" onClick={() => onFinish(true)} className="pixel-btn min-h-11 bg-primary px-4 font-body text-lg font-bold text-primary-foreground">Продолжить историю →</button>
+      ) : (
+        <button type="button" onClick={() => near && interact(near)} disabled={!near} className="pixel-btn min-h-11 bg-primary px-4 font-body text-base font-bold text-primary-foreground disabled:opacity-40">{actionText}</button>
+      )}
       <div className="min-h-16 border-2 border-secondary bg-card px-3 py-2 font-body text-base text-card-foreground" aria-live="polite">{message}</div>
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-pixel text-[10px] text-neon-cyan">РЮКЗАК</span>
         {walk.items.length ? walk.items.map((item) => <span key={item} className="pixel-btn bg-night/90 px-3 py-1 font-body text-sm text-white">✦ {ITEM_LABELS[item]}</span>) : <span className="font-body text-sm text-muted-foreground">пока пусто</span>}
       </div>
-      {walk.task === "done" ? <button type="button" onClick={restart} className="pixel-btn min-h-11 bg-secondary px-4 font-body text-base text-secondary-foreground">Пройти заново</button> : null}
     </section>
   );
 }

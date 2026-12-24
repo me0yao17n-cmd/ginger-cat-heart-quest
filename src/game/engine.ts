@@ -120,7 +120,7 @@ export function stageFor(node: StoryNode, flags: Flags): Stage {
 /** Moves to the next line. Choices, the basket quest, the spark game and the ending need their own action. */
 export function advance(state: GameState): GameState {
   const node = getNode(state.nodeId);
-  if (node.choices || node.kind === "basket" || node.kind === "sparks" || node.kind === "end") return state;
+  if (node.choices || node.kind === "basket" || node.kind === "sparks" || node.kind === "walk" || node.kind === "end") return state;
   const next = resolveNext(node, state.flags);
   return next ? { ...state, nodeId: land(next, state.flags) } : state;
 }
@@ -176,6 +176,19 @@ export function finishLock(state: GameState, picked: boolean): GameState {
   const flags = { ...state.flags, lock: picked ? "picked" : "cat" };
   const next = resolveNext(node, flags);
   return next ? { ...state, flags, sparks: state.sparks + (picked ? 1 : 0), nodeId: land(next, flags) } : state;
+}
+
+/** Ends an errand in the apartment: done by the player, or skipped. */
+export function finishWalk(state: GameState, done: boolean, photo = false): GameState {
+  const node = getNode(state.nodeId);
+  if (node.kind !== "walk") return state;
+  const flags: Flags = {
+    ...state.flags,
+    [node.mission === "mouse" ? "walkMouse" : "walkLight"]: done ? "yes" : "skip",
+    ...(photo ? { photo: "yes" } : {}),
+  };
+  const next = resolveNext(node, flags);
+  return next ? { ...state, flags, sparks: state.sparks + (done ? 1 : 0), nodeId: land(next, flags) } : state;
 }
 
 /** The name of the ending: by the last answers, otherwise by how many sparks the couple collected. */

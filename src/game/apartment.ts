@@ -266,6 +266,13 @@ export function searchSpot(walk: Walk, id: SpotId): Outcome {
     const next = toggleSpot(walk, "window");
     return say(next, next.active.includes("window") ? "Вы раздвинули шторы. Ночной город красиво отражается в стекле." : "Шторы закрыты. В комнате стало уютнее.");
   }
+  if (id === "catbed" && walk.items.includes("toy")) {
+    return say(
+      { ...walk, items: walk.items.filter((item) => item !== "toy"), searched: walk.searched.includes("catbed") ? walk.searched : [...walk.searched, "catbed"] },
+      "Вы положили мышку в лежанку. Рыжему точно понравится.",
+      "pick",
+    );
+  }
   const repeatable: SpotId[] = ["bed", "stove", "fridge", "sofa", "table", "catbed", "tv"];
   if (walk.searched.includes(id) && !repeatable.includes(id)) return say(walk, "Здесь ты уже смотрела. Больше ничего нет.");
   if (walk.searched.includes(id)) {
@@ -303,9 +310,7 @@ export function searchSpot(walk: Walk, id: SpotId): Outcome {
     case "stove":
       return say(toggleSpot(seen, "stove"), "Вы включили плиту. Чайник начинает тихо шуметь.");
     case "catbed":
-      return walk.items.includes("toy")
-        ? say({ ...toggleSpot(seen, "catbed"), items: seen.items.filter((item) => item !== "toy") }, "Вы положили мышку в лежанку. Рыжему точно понравится.", "pick")
-        : say(toggleSpot(seen, "catbed"), "Вы поправили подушечку на лежанке. Интересно, где ходит Рыжий?");
+      return say(toggleSpot(seen, "catbed"), "Вы поправили подушечку на лежанке. Интересно, где ходит Рыжий?");
     case "tv":
       return say(toggleSpot(seen, "tv"), "Вы включили телевизор. На экране мерцает заставка.");
   }
@@ -345,3 +350,22 @@ export function followStep(from: Point, target: Point, open: readonly DoorId[], 
   const pace = Math.min(maxStep, length);
   return stepBy(from, (dx / length) * pace, (dy / length) * pace, open);
 }
+
+/** An errand of the story that is played out in the apartment. */
+export type Mission = "light" | "mouse";
+
+export function missionDone(mission: Mission, walk: Walk): boolean {
+  if (mission === "light") return walk.task === "knock" || walk.task === "close" || walk.task === "done";
+  return walk.searched.includes("sofa") && !walk.items.includes("toy");
+}
+
+export function missionText(mission: Mission, walk: Walk): string {
+  if (missionDone(mission, walk)) return "Готово ♥";
+  if (mission === "light") return TASK_TEXT[walk.task];
+  return walk.items.includes("toy") ? "Положи мышку в лежанку в гостиной" : "Найди кошачью мышку. Она где-то в гостиной";
+}
+
+export const MISSION_DONE_TEXT: Record<Mission, string> = {
+  light: "Гирлянда загорелась над окном. Квартира снова светится!",
+  mouse: "Мышка лежит в лежанке. Рыжему точно понравится.",
+};

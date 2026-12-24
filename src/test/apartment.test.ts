@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DOORS, SPOTS, START, canStand, findPath, nearestTarget, newWalk, searchSpot, stepBy, useDoor } from "@/game/apartment";
+import { DOORS, SPOTS, START, canStand, findPath, nearestTarget, newWalk, searchSpot, stepBy, useDoor, missionDone } from "@/game/apartment";
 
 const inKitchenDoor = { x: 900, y: 430 };
 const fridgeFloor = { x: 1440, y: 390 };
@@ -121,5 +121,36 @@ describe("до каждой вещи и двери можно дойти", () =>
       const end = findPath(START, door, []).at(-1) ?? START;
       expect(Math.hypot(end.x - door.x, end.y - door.y), door.label).toBeLessThan(100);
     }
+  });
+});
+
+describe("задания из истории выполнимы", () => {
+  const visit = (from: { x: number; y: number }, id: string, open: readonly ("kitchen" | "living")[]) => {
+    const target = [...SPOTS, ...DOORS].find((t) => t.id === id)!;
+    const end = findPath(from, target, open).at(-1) ?? from;
+    expect(Math.hypot(end.x - target.x, end.y - target.y), target.label).toBeLessThan(110);
+    return end;
+  };
+
+  it("гирлянда: холодильник, шкаф, окно", () => {
+    const open = ["kitchen", "living"] as const;
+    let walk = newWalk();
+    let here = visit(START, "fridge", open);
+    walk = searchSpot(walk, "fridge").walk;
+    here = visit(here, "wardrobe", open);
+    walk = useDoor(walk, "wardrobe").walk;
+    visit(here, "window", open);
+    expect(missionDone("light", walk)).toBe(false);
+    expect(missionDone("light", searchSpot(walk, "window").walk)).toBe(true);
+  });
+
+  it("мышка: диван и лежанка в любом порядке", () => {
+    const here = visit(START, "sofa", ["living"]);
+    visit(here, "catbed", ["living"]);
+    let walk = searchSpot(newWalk(), "catbed").walk;
+    expect(missionDone("mouse", walk)).toBe(false);
+    walk = searchSpot(walk, "sofa").walk;
+    expect(missionDone("mouse", walk)).toBe(false);
+    expect(missionDone("mouse", searchSpot(walk, "catbed").walk)).toBe(true);
   });
 });

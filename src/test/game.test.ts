@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { advance, basketDone, checkout, choose, endingTitle, getNode, pickItem, stageFor, startState, startStateAtAct, type GameState, finishSparks, finishLock } from "@/game/engine";
+import { advance, basketDone, checkout, choose, endingTitle, getNode, pickItem, stageFor, startState, startStateAtAct, type GameState, finishSparks, finishLock, finishWalk } from "@/game/engine";
 import { fillNames, pairTitle } from "@/game/names";
 import { END_ID, NODES, SHOP_ITEMS, START_ID, type StoryNode } from "@/game/story";
 
@@ -65,6 +65,8 @@ describe("сюжет", () => {
         state = finishSparks(state, 3);
       } else if (node.kind === "lock") {
         state = finishLock(state, true);
+      } else if (node.kind === "walk") {
+        state = finishWalk(state, true);
       } else if (node.choices) {
         state = choose(state, 0);
       } else {
@@ -239,5 +241,16 @@ describe("ответы влияют на сюжет", () => {
     expect(endingTitle(gave.state.sparks, gave.state.flags)).toBe("Воскресный пирог");
     const guest = walkToEnd({}, 2);
     expect(endingTitle(guest.state.sparks, guest.state.flags)).toBe("Большая семья");
+  });
+});
+
+describe("прогулка по квартире внутри истории", () => {
+  it("без задания дальше не пройти, а итог запоминается", () => {
+    const at = { ...startState(), nodeId: "a1_walk" };
+    expect(advance(at).nodeId).toBe("a1_walk");
+    expect(finishWalk(at, true).nodeId).toBe("a1_lit");
+    expect(finishWalk(at, true).sparks).toBe(1);
+    expect(finishWalk(at, false).nodeId).toBe("a1_hungry");
+    expect(finishWalk({ ...startState(), nodeId: "a3_walk" }, true, true).flags["photo"]).toBe("yes");
   });
 });

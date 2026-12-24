@@ -5,7 +5,7 @@ import {
   checkout,
   choose,
   endingTitle,
-  finishLock, finishSparks,
+  finishLock, finishWalk, finishSparks,
   getNode,
   pickItem,
   stageFor,
@@ -38,6 +38,7 @@ import { GameMenu, type DialogueEntry } from "./GameMenu";
 import { ApartmentExplore } from "./ApartmentExplore";
 import { FinalCutscene } from "./FinalCutscene";
 import { newWalk } from "@/game/apartment";
+import { AnimatedEnding } from "./AnimatedEnding";
 
 type Screen = "title" | "game";
 
@@ -370,14 +371,14 @@ function Play({
   const typed = useTyped(text, `${node.id}:${lastItem?.id ?? ""}`, settings.textSpeed, speaker);
   // A full-frame illustration replaces the cast; if it cannot load, the cast is drawn instead.
   const [failedScene, setFailedScene] = useState<string | null>(null);
-  const [exploring, setExploring] = useState(false);
   // The closing film starts by itself on the last scene and can be watched again.
   const [filmClosed, setFilmClosed] = useState(false);
   useEffect(() => { if (node.kind !== "end") setFilmClosed(false); }, [node.kind]);
   // "This will be remembered": stays on the line right after the answer.
   const [note, setNote] = useState<{ nodeId: string; text: string } | null>(null);
   const [walk, setWalk] = useState(newWalk);
-  const canExplore = ["living", "home", "kitchen", "bedroom", "morning", "stairs", "attic"].includes(node.bg) && !["sparks", "lock", "basket", "card", "end"].includes(node.kind);
+  // Every errand starts with a fresh apartment.
+  useEffect(() => { setWalk(newWalk()); }, [node.id]);
   const scene = stage.scene && failedScene !== stage.scene ? stage.scene : undefined;
   const sceneFailed = useCallback(() => setFailedScene(stage.scene ?? null), [stage.scene]);
   const name = speaker === "cat" ? state.flags["catName"] ?? "Рыжий кот" : speakerName(speaker, mode);
@@ -419,11 +420,13 @@ function Play({
         <span>{LOCATIONS[node.bg]}</span>
         <div className="flex items-center gap-2">
           <span>{ACTS[node.act]}</span>
-          {canExplore && !exploring ? <button type="button" onClick={() => setExploring(true)} className="pixel-btn bg-secondary px-2 py-1 text-sm font-bold text-secondary-foreground">Исследовать квартиру</button> : null}
         </div>
       </div>
-      {exploring ? (
-        <ApartmentExplore walk={walk} onWalk={setWalk} onClose={() => setExploring(false)} />
+      {node.kind === "walk" ? (
+        <div data-testid="stage" data-node={node.id} data-kind="walk">
+          <ApartmentExplore key={node.id} walk={walk} onWalk={setWalk} mission={node.mission ?? "light"} intro={text}
+            onFinish={(done) => { sfx(done ? "win" : "blip"); onChange(finishWalk(state, done, walk.items.includes("photo"))); }} />
+        </div>
       ) : (
       <>
       {node.kind === "sparks" ? (
@@ -518,7 +521,9 @@ function Play({
                 <br />
                 Искр собрано: {state.sparks}
               </p>
-              {filmClosed ? null : (
+              {filmClosed ? null : state.flags["ending"] === "family" ? (
+                <AnimatedEnding catName={state.flags["catName"] ?? "Искра"} mode={mode} motion={settings.motion} ending={`${endingTitle(state.sparks, state.flags)} · искр: ${state.sparks}`} onClose={() => setFilmClosed(true)} />
+              ) : (
                 <FinalCutscene flags={state.flags} mode={mode} motion={settings.motion} ending={`${endingTitle(state.sparks, state.flags)} · искр: ${state.sparks}`} onClose={() => setFilmClosed(true)} />
               )}
               <PixelButton onClick={() => setFilmClosed(false)} variant="secondary">Кат-сцена ещё раз</PixelButton>
@@ -620,6 +625,7 @@ export function Game() {
 
   const [arcade, setArcade] = useState(false);
   const [film, setFilm] = useState(false);
+  const [animation, setAnimation] = useState(false);
   const [chaptersOpen, setChaptersOpen] = useState(false);
 
   const startNew = () => {
@@ -707,6 +713,8 @@ export function Game() {
               <div className="mt-auto flex w-full max-w-md flex-col gap-3 pt-2">
                 <PixelButton onClick={startNew} className="text-center font-pixel text-sm">Начать</PixelButton>
                 <PixelButton variant="secondary" className="text-center" onClick={() => setFilm(true)}>Кат-сцена финала</PixelButton>
+                <PixelButton variant="secondary" className="text-center" onClick={() => setAnimation(true)}>Анимированная концовка</PixelButton>
+                {animation ? <AnimatedEnding catName="Искра" mode={settings.names} motion={settings.motion} onClose={() => setAnimation(false)} /> : null}
                 {film ? <FinalCutscene flags={{}} mode={settings.names} motion={settings.motion} onClose={() => setFilm(false)} /> : null}
                 <PixelButton variant="secondary" className="text-center" onClick={() => setArcade(true)}>Мини-игра: квадратный чердак · 5 этажей</PixelButton>
                 <PixelButton variant="secondary" className="text-center" onClick={() => setChaptersOpen(value => !value)}>{chaptersOpen ? "Скрыть главы" : "Выбрать главу"}</PixelButton>

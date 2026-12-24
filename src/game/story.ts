@@ -33,7 +33,7 @@ export type SceneId =
 export type Prop = "bed-window" | "bed-sofa" | "bed-box" | "bags-sasha" | "bags-both" | "garland-lit" | "garland-dim" | "toys";
 export type Speaker = "alina" | "sasha" | "cat" | "narrator";
 export type ActId = 1 | 2 | 3 | 4 | 5 | 6 | 7;
-export type NodeKind = "line" | "card" | "basket" | "sparks" | "search" | "lock" | "end";
+export type NodeKind = "line" | "card" | "basket" | "sparks" | "search" | "lock" | "walk" | "end";
 export type Flags = Record<string, string>;
 
 export interface Stage {
@@ -89,6 +89,8 @@ export interface StoryNode {
   /** The line is shown only if an earlier answer matches; otherwise the story passes to `next`. */
   only?: { flag: string; eq: string };
   choices?: Choice[];
+  /** The errand of a "walk" node: the story goes on once it is done in the apartment. */
+  mission?: "light" | "mouse";
 }
 
 export interface ShopItem {
@@ -155,6 +157,7 @@ const stairs = scene(6, "stairs");
 const attic = scene(6, "attic");
 const atticRoom = scene(7, "greenhouse");
 const inLight = (stage: Stage, light: Light): Stage => ({ ...stage, light });
+const errand = (mission: "light" | "mouse", node: StoryNode): StoryNode => ({ ...node, kind: "walk", mission });
 const onlyIf = (flag: string, eq: string, node: StoryNode): StoryNode => ({ ...node, only: { flag, eq } });
 
 export const START_ID = "a1_card";
@@ -264,9 +267,11 @@ export const NODES: StoryNode[] = [
     { label: "Нащупать гирлянду в коробке", next: "a1_dark_garland" },
     { label: "Сидеть в темноте и смеяться", next: "a1_dark_laugh" },
   ]),
-  flat1("a1_dark_phone", "sasha", "Так лучше. Держи повыше — я хоть увижу, обо что спотыкаюсь.", inLight(pair("happy", "neutral"), "phone"), "a1_hungry"),
-  flat1("a1_dark_garland", "alina", "Нашла гирлянду! Горит… ровно три огонька из двадцати. Уютно, но ужин при таком свете не найти.", inLight(pair("sparkle", "thinking"), "garland"), "a1_hungry"),
-  flat1("a1_dark_laugh", "narrator", "Они сидят на полу между коробок и смеются, пока у {S:gen} не урчит в животе — на всю пустую квартиру.", inLight({ duo: "together" }, "dark"), "a1_hungry"),
+  flat1("a1_dark_phone", "sasha", "Так лучше. Держи повыше — я хоть увижу, обо что спотыкаюсь.", inLight(pair("happy", "neutral"), "phone"), "a1_walk"),
+  flat1("a1_dark_garland", "alina", "Нашла гирлянду! Горит… ровно три огонька из двадцати. Уютно, но ужин при таком свете не найти.", inLight(pair("sparkle", "thinking"), "garland"), "a1_walk"),
+  flat1("a1_dark_laugh", "narrator", "Они сидят на полу между коробок и смеются, пока у {S:gen} не урчит в животе — на всю пустую квартиру.", inLight({ duo: "together" }, "dark"), "a1_walk"),
+  errand("light", flat1("a1_walk", "narrator", "С таким светом долго не протянуть. В прихожей есть шкаф с большой гирляндой, а ключ от него куда-то делся.", inLight(pair("confused", "thinking"), "dark"), "a1_lit")),
+  onlyIf("walkLight", "yes", flat1("a1_lit", "alina", "Горит! Смотри, теперь это похоже на дом.", inLight(pair("sparkle", "blush"), "garland"), "a1_hungry")),
   kitchen1("a1_hungry", "sasha", "Мы с утра ели только кофе с заправки. Что у нас в холодильнике?", pair("confused", "thinking"), "a1_fridge"),
   kitchen1("a1_fridge", "alina", "Свет. И эхо. Зато хоть тут свет!", pair("confused", "thinking"), "a1_kettle"),
   kitchen1("a1_kettle", "sasha", "Чайник я нашёл. Чая нет. Кружки в пыли от коробок, а мыть их нечем.", pair("neutral", "annoyed"), "a1_list"),
@@ -498,7 +503,10 @@ export const NODES: StoryNode[] = [
     { duo: "hug", cat: true, scene: "home-moment" },
     "a3_tail",
   ),
-  flat3("a3_tail", "narrator", "Кот зевает. С кончика хвоста сыплются розовые искры.", { duo: "hug", cat: true, fx: "spark", scene: "home-moment" }, "a4_card"),
+  flat3("a3_tail", "narrator", "Кот зевает. С кончика хвоста сыплются розовые искры.", { duo: "hug", cat: true, fx: "spark", scene: "home-moment" }, "a3_walk"),
+
+  errand("mouse", flat3("a3_walk", "narrator", "{catName} обживается и явно чего-то ждёт. Где-то в квартире есть мышка: найди её и положи в лежанку.", withCat("happy", "thinking"), "a3_mouse")),
+  onlyIf("walkMouse", "yes", flat3("a3_mouse", "narrator", "{catName} обнимает мышку всеми четырьмя лапами. Всё, это теперь самая важная вещь в доме.", withCat("happy", "blush", "happy"), "a4_card")),
 
   // ── Акт 4 · Первая ночь ──────────────────────────────────────────
   night("a4_card", "narrator", "Полночь. Пельмени съедены, чай заварен, лампочка вкручена. Осталось самое сложное — найти, в чём спать.", {}, "a4_box", "card"),
@@ -666,7 +674,8 @@ export const NODES: StoryNode[] = [
   onlyIf("postcard", "yes", atticRoom("f_post2", "narrator", "Роза долго молчит. «Это муж мне написал. Я искала её двадцать лет».", withCat("sad", "neutral"), "f_plants")),
   onlyIf("atticChoice", "plants", atticRoom("f_plants", "narrator", "Роза видит политые ростки и гладит листья. «Мой лимон. Я думала, он засох».", withCat("happy", "blush"), "f_lights")),
   onlyIf("atticChoice", "lights", atticRoom("f_lights", "narrator", "Роза смотрит на огоньки. «Эту гирлянду вешал мой муж. Давно она не горела».", inLight(withCat("happy", "blush"), "garland"), "f_diary")),
-  onlyIf("atticChoice", "diary", atticRoom("f_diary", "narrator", "«Вы дочитали тетрадь? Тогда знаете: этот кот всё решает сам».", withCat("confused", "thinking"), "f_move")),
+  onlyIf("atticChoice", "diary", atticRoom("f_diary", "narrator", "«Вы дочитали тетрадь? Тогда знаете: этот кот всё решает сам».", withCat("confused", "thinking"), "f_home")),
+  onlyIf("walkLight", "yes", atticRoom("f_home", "narrator", "«А гирлянда в окне вашей гостиной — из моего шкафа. Я так и не смогла её забрать».", withCat("happy", "blush"), "f_move")),
   atticRoom("f_move", "narrator", "«Я переехала к дочери через двор. А он всё убегал обратно. Я пришла его забрать».", withCat("sad", "thinking"), "f_hug"),
   onlyIf("comfort", "hug", atticRoom("f_hug", "narrator", "{A} замирает. {S} молча берёт её за руку и прижимает к себе — как в первую ночь.", { duo: "hug", cat: true }, "f_joke")),
   onlyIf("comfort", "joke", atticRoom("f_joke", "sasha", "Дыши. В крайнем случае заведём кошачью посменку. Коробок для графика хватит.", withCat("sad", "thinking"), "f_ask")),
@@ -690,7 +699,8 @@ export const NODES: StoryNode[] = [
   onlyIf("toy", "melody", atticRoom("f_toy_melody", "alina", "Май Мелоди садится в кресло Розы. У неё новая работа — слушать нас всех.", withCat("happy", "blush"), "f_toy_monkey")),
   onlyIf("toy", "monkey", atticRoom("f_toy_monkey", "alina", "Обезьянка уже обняла ножку стола. Всё, стол тоже наш.", withCat("happy", "blush"), "f_bags")),
   onlyIf("bags", "sasha", atticRoom("f_bags", "sasha", "Помнишь, я нёс оба пакета и просил запомнить? Момент настал. Посуду после пирога моешь ты.", withCat("confused", "blush"), "f_team")),
-  onlyIf("bags", "both", atticRoom("f_team", "narrator", "Чашки вниз они несут поровну — как тогда пакеты. И свободные руки снова находят друг друга.", { duo: "together", cat: true }, "f_last")),
+  onlyIf("bags", "both", atticRoom("f_team", "narrator", "Чашки вниз они несут поровну — как тогда пакеты. И свободные руки снова находят друг друга.", { duo: "together", cat: true }, "f_photo")),
+  onlyIf("photo", "yes", atticRoom("f_photo", "alina", "Наше фото с журнального столика переезжает сюда, к тетради. Пусть следующие жильцы знают.", withCat("happy", "blush"), "f_last")),
   atticRoom("f_last", "narrator", "Вечер. Город шумит, пирог почти кончился, а в доме наконец-то пахнет домом.", { duo: "together", cat: true }, END_ID),
   atticRoom(END_ID, "narrator", "Продолжение следует… в доме, который теперь действительно стал их.", { duo: "together", cat: true }, null, "end"),
   ].map((node): StoryNode => {
