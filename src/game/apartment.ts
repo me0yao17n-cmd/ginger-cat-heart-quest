@@ -22,6 +22,24 @@ export const FLOORS: readonly Rect[] = [
   { x: 1345, y: 722, w: 125, h: 80 }, // living room, by the window
 ];
 
+/**
+ * Solid footprints of the separately layered furniture sprites.
+ * Coordinates are conservative rectangles around the visible furniture,
+ * leaving the interaction points reachable from the walkable floor.
+ */
+const FURNITURE_BLOCKERS: readonly Rect[] = [
+  { x: 136, y: 294, w: 48, h: 65 }, // shelf
+  { x: 280, y: 307, w: 60, h: 60 }, // bed
+  { x: 444, y: 299, w: 48, h: 65 }, // nightstand
+  { x: 921, y: 267, w: 58, h: 69 }, // stove
+  { x: 1405, y: 263, w: 70, h: 109 }, // fridge
+  { x: 1069, y: 713, w: 60, h: 52 }, // sofa
+  { x: 1249, y: 748, w: 62, h: 83 }, // coffee table
+  { x: 1364, y: 622, w: 72, h: 68 }, // window
+  { x: 1154, y: 733, w: 58, h: 79 }, // cat bed
+  { x: 1507, y: 715, w: 76, h: 72 }, // TV
+];
+
 export type DoorId = "kitchen" | "living" | "wardrobe" | "entrance";
 export interface Door {
   id: DoorId;
@@ -100,17 +118,32 @@ export function canStand(p: Point, open: readonly DoorId[]): boolean {
     if (!open.includes(door.id)) return false;
     onFloor = true;
   }
+  if (FURNITURE_BLOCKERS.some((r) => inside(r, p))) return false;
   return onFloor || FLOORS.some((r) => inside(r, p));
+}
+
+/** Checks the whole movement segment, not just its destination, so long steps cannot skip through walls. */
+function canMove(from: Point, to: Point, open: readonly DoorId[]): boolean {
+  const distance = Math.hypot(to.x - from.x, to.y - from.y);
+  const samples = Math.max(1, Math.ceil(distance / 4));
+  for (let i = 1; i <= samples; i++) {
+    const p = {
+      x: from.x + ((to.x - from.x) * i) / samples,
+      y: from.y + ((to.y - from.y) * i) / samples,
+    };
+    if (!canStand(p, open)) return false;
+  }
+  return true;
 }
 
 /** One step; slides along a wall when only one axis is free. */
 export function stepBy(from: Point, dx: number, dy: number, open: readonly DoorId[]): Point {
   const both = { x: from.x + dx, y: from.y + dy };
-  if (canStand(both, open)) return both;
+  if (canMove(from, both, open)) return both;
   const sideways = { x: from.x + dx, y: from.y };
-  if (dx !== 0 && canStand(sideways, open)) return sideways;
+  if (dx !== 0 && canMove(from, sideways, open)) return sideways;
   const along = { x: from.x, y: from.y + dy };
-  if (dy !== 0 && canStand(along, open)) return along;
+  if (dy !== 0 && canMove(from, along, open)) return along;
   return from;
 }
 
@@ -194,7 +227,12 @@ export function useDoor(walk: Walk, id: DoorId, bodies: readonly Point[] = []): 
   }
 
   if (id === "entrance") {
-    if (isOpen) return say(walk, "Дверь уже закрыта на ночь. Рыжий внутри, все дома.");
+    if (isOpen) {
+      return say(
+        { ...walk, open: walk.open.filter((doorId) => doorId !== id) },
+        "Входная дверь закрыта на ночь. Рыжий внутри, все дома.",
+      );
+    }
     if (walk.task !== "knock") return say(walk, "Входная дверь заперта на ночь. Выходить пока незачем.", "miss");
     const kitchenOpen = walk.open.includes("kitchen");
     return say(
@@ -294,4 +332,16 @@ export function smoothPath(from: Point, path: readonly Point[], open: readonly D
     i = far + 1;
   }
   return out;
+}
+
+/** Advances a companion toward a delayed trail point without crossing walls or closed doors. */
+export function followStep(from: Point, target: Point, open: readonly DoorId[], maxStep = 8): Point {
+  const route = smoothPath(from, findPath(from, target, open), open);
+  const waypoint = route[0] ?? target;
+  const dx = waypoint.x - from.x;
+  const dy = waypoint.y - from.y;
+  const length = Math.hypot(dx, dy);
+  if (length < 0.5) return from;
+  const pace = Math.min(maxStep, length);
+  return stepBy(from, (dx / length) * pace, (dy / length) * pace, open);
 }

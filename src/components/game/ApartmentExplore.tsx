@@ -4,7 +4,7 @@ import apartmentAsset from "@/assets/apartment/apartment.webp.asset.json";
 import charactersAsset from "@/assets/apartment/characters.png.asset.json";
 import {
   DOORS, ITEM_LABELS, SPOTS, START, TASK_TEXT, WORLD,
-  findPath, nearestTarget, newWalk, searchSpot, smoothPath, stepBy, useDoor as toggleDoor,
+  FLOORS, canStand, findPath, nearestTarget, newWalk, searchSpot, smoothPath, stepBy, useDoor as toggleDoor,
 } from "@/game/apartment";
 import type { Door, Point, Target, Walk } from "@/game/apartment";
 import { sfx } from "@/game/audio";
@@ -17,7 +17,6 @@ const characterSheet = charactersAsset.url;
 /** The part of the apartment that fits on a phone screen; the camera follows the heroine. */
 const CAMERA = { w: 760, h: 660 };
 const STEP = 9;
-const FOLLOW_STEPS = 10;
 const TAP_RADIUS = 60;
 
 /** Where to stand to use a door without being in its doorway. */
@@ -96,10 +95,11 @@ export function ApartmentExplore({ walk, onWalk, onClose }: {
   const [goal, setGoal] = useState<Target | null>(null);
   const [frame, setFrame] = useState(0);
   const [sashaFrame, setSashaFrame] = useState(0);
+  const [sashaPath, setSashaPath] = useState<Point[]>([]);
+  const [sashaRoams, setSashaRoams] = useState(true);
   const [wholeMap, setWholeMap] = useState(false);
   const [message, setMessage] = useState("Коснись пола, чтобы идти. Коснись кружка или двери — Алина подойдёт и проверит.");
   const sprites = useWalkSprites(characterSheet);
-  const trail = useRef<Point[]>([]);
   const svgRef = useRef<SVGSVGElement | null>(null);
 
   const view = wholeMap
@@ -119,7 +119,7 @@ export function ApartmentExplore({ walk, onWalk, onClose }: {
       if (passage && walk.open.includes(target.door.id)
         && sasha.x >= passage.x && sasha.x <= passage.x + passage.w && sasha.y >= passage.y && sasha.y <= passage.y + passage.h) {
         setSasha({ ...alina });
-        trail.current = [];
+        setSashaPath([]);
       }
       outcome = toggleDoor(walk, target.door.id, [alina]);
     } else {
@@ -146,13 +146,12 @@ export function ApartmentExplore({ walk, onWalk, onClose }: {
   useEffect(() => {
     if (path.length === 0 && !goal) {
       if (frame !== 0) setFrame(0);
-      setSashaFrame(0);
       return;
     }
     const timer = window.setTimeout(() => {
       const next = path[0];
       if (!next) {
-        if (goal && nearestTarget(alina) && distance(alina, targetPoint(goal)) < 110) interact(goal);
+        if (goal && distance(alina, targetPoint(goal)) < 110) interact(goal);
         // Arrived: she turns to what she came for, he turns to her.
         if (goal) setAlina((a) => ({ ...a, direction: directionFromDelta(targetPoint(goal).x - a.x, targetPoint(goal).y - a.y) }));
         setSasha((s) => ({ ...s, direction: directionFromDelta(alina.x - s.x, alina.y - s.y) }));
@@ -167,25 +166,74 @@ export function ApartmentExplore({ walk, onWalk, onClose }: {
       const moved = length <= STEP ? next : { x: alina.x + (dx / length) * step, y: alina.y + (dy / length) * step };
       if (length <= STEP) setPath(path.slice(1));
       if (length < 0.5) return;
-      trail.current.push({ x: alina.x, y: alina.y });
-      if (trail.current.length > FOLLOW_STEPS) {
-        const behind = trail.current.shift() as Point;
-        setSasha((s) => {
-          const sx = behind.x - s.x;
-          const sy = behind.y - s.y;
-          const gap = Math.hypot(sx, sy);
-          if (gap < 0.5) return s;
-          const pace = Math.min(STEP * 0.9, gap);
-          const followed = { x: s.x + (sx / gap) * pace, y: s.y + (sy / gap) * pace };
-          return { ...followed, direction: turn(s.direction, sx, sy) };
-        });
-        setSashaFrame((f) => f + 1);
-      }
       setAlina({ ...moved, direction: turn(alina.direction, dx, dy) });
       setFrame((f) => f + 1);
     }, path.length ? 30 : 0);
     return () => window.clearTimeout(timer);
   }, [path, goal, alina, frame, interact]);
+
+  // Sasha is an independent NPC: he picks a reachable point on the current
+  // connected floor area, walks there around obstacles, then pauses before wandering again.
+  useEffect(() => {
+    if (!sashaRoams) {
+      if (sashaPath.length) setSashaPath([]);
+      if (sashaFrame !== 0) setSashaFrame(0);
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      if (sashaPath.length === 0) {
+        const destinations: Array<{ point: Point; path: Point[] }> = [];
+        for (let attempt = 0; attempt < 36; attempt++) {
+          const floor = FLOORS[Math.floor(Math.random() * FLOORS.length)];
+          if (!floor) continue;
+          const point = {
+            x: floor.x + 8 + Math.random() * Math.max(1, floor.w - 16),
+            y: floor.y + 8 + Math.random() * Math.max(1, floor.h - 16),
+          };
+          if (!canStand(point, walk.open) || distance(point, alina) < 90) continue;
+          const route = findPath(sasha, point, walk.open);
+          const end = route[route.length - 1];
+          if (!end || distance(end, point) > 22 || distance(point, sasha) < 65) continue;
+          destinations.push({ point, path: smoothPath(sasha, route, walk.open) });
+        }
+        const choice = destinations[Math.floor(Math.random() * destinations.length)];
+        if (choice?.path.length) {
+          setSashaPath(choice.path);
+          setSashaFrame(0);
+        } else {
+          // Retry after a short pause if the current room has no suitable destination.
+          setSashaFrame((f) => f + 1);
+        }
+        return;
+      }
+
+      const waypoint = sashaPath[0];
+      if (!waypoint) {
+        setSashaPath([]);
+        return;
+      }
+      const dx = waypoint.x - sasha.x;
+      const dy = waypoint.y - sasha.y;
+      const length = Math.hypot(dx, dy);
+      if (length < 0.5) {
+        setSashaPath(sashaPath.slice(1));
+        return;
+      }
+      const pace = Math.min(4.5, length);
+      const moved = stepBy(sasha, (dx / length) * pace, (dy / length) * pace, walk.open);
+      if (distance(moved, sasha) < 0.1) {
+        setSashaPath([]);
+        setSashaFrame(0);
+        return;
+      }
+      setSasha({ ...moved, direction: turn(sasha.direction, dx, dy) });
+      if (length <= pace + 0.5) setSashaPath(sashaPath.slice(1));
+      setSashaFrame((f) => f + 1);
+    }, sashaPath.length ? 55 : 1200 + Math.random() * 1200);
+
+    return () => window.clearTimeout(timer);
+  }, [sashaRoams, sashaPath, sasha, sashaFrame, walk.open, alina]);
 
   const handleTap = (event: MouseEvent<SVGSVGElement>) => {
     const matrix = svgRef.current?.getScreenCTM();
@@ -226,9 +274,10 @@ export function ApartmentExplore({ walk, onWalk, onClose }: {
   }, [alina, walk.open, near, interact]);
 
   const step = path.length ? Math.floor(frame / 5) : null;
-  const sashaStep = path.length && sashaFrame > 0 ? Math.floor(sashaFrame / 5) : null;
+  const sashaStep = sashaPath.length && sashaFrame > 0 ? Math.floor(sashaFrame / 5) : null;
   const actionText = !near ? "Подойди к кружку или двери"
     : near.kind === "spot" ? `Осмотреть: ${near.spot.label}`
+    : near.door.id === "wardrobe" && walk.open.includes("wardrobe") ? "Шкаф уже открыт"
     : `${walk.open.includes(near.door.id) ? "Закрыть" : "Открыть"}: ${near.door.label}`;
   const restart = () => {
     onWalk(newWalk());
@@ -236,7 +285,8 @@ export function ApartmentExplore({ walk, onWalk, onClose }: {
     setSasha({ x: START.x + 90, y: START.y, direction: "side-left" });
     setPath([]);
     setGoal(null);
-    trail.current = [];
+    setSashaPath([]);
+    setSashaFrame(0);
     setMessage("Начинаем заново. Где же розовый ключ?");
   };
 
@@ -251,7 +301,7 @@ export function ApartmentExplore({ walk, onWalk, onClose }: {
       </div>
       <div className="relative w-full overflow-hidden border-[3px] border-[#9b78a8] bg-[#21172c]">
         <svg ref={svgRef} onClick={handleTap} viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} role="img" aria-label="Квартира: спальня, коридор, кухня, прихожая и гостиная" className="block h-auto w-full touch-manipulation select-none">
-          <image href={apartmentAsset.url} x="0" y="0" width={WORLD.w} height={WORLD.h} preserveAspectRatio="none" />
+          <image href={apartmentAsset.url} x="0" y="0" width={WORLD.w} height={WORLD.h} preserveAspectRatio="none" style={{ imageRendering: "pixelated" }} />
           <FurnitureLayer />
           {DOORS.map((door) => door.passage && !walk.open.includes(door.id) ? (
             <rect key={door.id} x={door.passage.x + door.passage.w / 2 - 10} y={door.passage.y} width="20" height={door.passage.h} fill="#7a4a63" stroke="#f3b7dc" strokeWidth="3" />
@@ -271,9 +321,12 @@ export function ApartmentExplore({ walk, onWalk, onClose }: {
           })}
           {sasha.y <= alina.y ? <PixelAvatar who="sasha" hero={sasha} step={sashaStep} set={sprites?.sasha} /> : null}
           <PixelAvatar who="alina" hero={alina} step={step} set={sprites?.alina} />
-          {sasha.y > alina.y ? <PixelAvatar who="sasha" hero={sasha} step={step} set={sprites?.sasha} /> : null}
+          {sasha.y > alina.y ? <PixelAvatar who="sasha" hero={sasha} step={sashaStep} set={sprites?.sasha} /> : null}
         </svg>
-        <button type="button" onClick={() => setWholeMap((v) => !v)} className="pixel-btn absolute right-2 top-2 bg-night/90 px-2 py-1 font-body text-sm text-white">{wholeMap ? "Ближе" : "Вся квартира"}</button>
+        <div className="absolute right-2 top-2 flex flex-col items-end gap-2">
+          <button type="button" onClick={() => setWholeMap((v) => !v)} className="pixel-btn bg-night/90 px-2 py-1 font-body text-sm text-white">{wholeMap ? "Ближе" : "Вся квартира"}</button>
+          <button type="button" onClick={() => { setSashaRoams((v) => !v); setSashaPath([]); setSashaFrame(0); }} className="pixel-btn bg-night/90 px-2 py-1 font-body text-sm text-white">{sashaRoams ? "Саша: гуляет" : "Саша: отдыхает"}</button>
+        </div>
       </div>
       <button type="button" onClick={() => near && interact(near)} disabled={!near} className="pixel-btn min-h-11 bg-primary px-4 font-body text-base font-bold text-primary-foreground disabled:opacity-40">{actionText}</button>
       <div className="min-h-16 border-2 border-secondary bg-card px-3 py-2 font-body text-base text-card-foreground" aria-live="polite">{message}</div>

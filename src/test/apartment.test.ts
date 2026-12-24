@@ -11,6 +11,28 @@ describe("прогулка по квартире", () => {
     expect(canStand(inKitchenDoor, ["kitchen"])).toBe(true);
   });
 
+  it("не позволяет перепрыгнуть через закрытый дверной проём длинным шагом", () => {
+    const from = { x: 847, y: 450 };
+    const destination = { x: 970, y: 423 };
+    expect(canStand(from, [])).toBe(true);
+    expect(canStand(destination, [])).toBe(true);
+    expect(stepBy(from, destination.x - from.x, 0, [])).toEqual(from);
+    const route = findPath(from, destination, ["kitchen"]);
+    expect(route.at(-1)).toEqual(destination);
+    expect(route.every((point) => canStand(point, ["kitchen"]))).toBe(true);
+  });
+
+  it("мебель блокирует проход, но точки взаимодействия остаются достижимыми", () => {
+    expect(canStand({ x: 310, y: 335 }, [])).toBe(false); // bed
+    expect(canStand({ x: 1280, y: 762 }, ["living"])).toBe(false); // coffee table
+    expect(canStand({ x: 1100, y: 745 }, ["living"])).toBe(false); // sofa
+    for (const spot of SPOTS) {
+      const end = findPath(START, spot, ["kitchen", "living"]).at(-1) ?? START;
+      expect(Math.hypot(end.x - spot.x, end.y - spot.y), spot.label).toBeLessThan(100);
+      expect(canStand(end, ["kitchen", "living"]), spot.label).toBe(true);
+    }
+  });
+
   it("до холодильника можно дойти только через открытую кухню", () => {
     const blocked = findPath(START, fridgeFloor, []);
     expect(blocked.at(-1)).not.toEqual(fridgeFloor);
@@ -30,6 +52,14 @@ describe("прогулка по квартире", () => {
     const locked = useDoor(newWalk(), "wardrobe");
     expect(locked.walk.open).not.toContain("wardrobe");
     expect(locked.walk.items).toEqual([]);
+  });
+
+  it("входную дверь можно закрыть после того, как кот вошёл", () => {
+    const ready = { ...newWalk(), task: "knock" as const };
+    const opened = useDoor(ready, "entrance").walk;
+    expect(opened.open).toContain("entrance");
+    const closed = useDoor(opened, "entrance").walk;
+    expect(closed.open).not.toContain("entrance");
   });
 
   it("входная дверь не открывается раньше задания", () => {
