@@ -797,3 +797,30 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .greenhouse-fireflies i { animation: none !important; opacity: 0.38; }
 }
+
+
+/* Soft arrival for the painted room layer when moving between locations. */
+.scene-title > img:not(.scene-cg),
+.scene-yard > img:not(.scene-cg),
+.scene-flat > img:not(.scene-cg),
+.scene-shop > img:not(.scene-cg) {
+  animation: room-backdrop-arrive 520ms steps(7) both;
+}
+@keyframes room-backdrop-arrive {
+  from { opacity: 0.35; }
+  to { opacity: 1; }
+}
+[data-motion="false"] .scene-title > img:not(.scene-cg),
+[data-motion="false"] .scene-yard > img:not(.scene-cg),
+[data-motion="false"] .scene-flat > img:not(.scene-cg),
+[data-motion="false"] .scene-shop > img:not(.scene-cg) {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene-title > img:not(.scene-cg),
+  .scene-yard > img:not(.scene-cg),
+  .scene-flat > img:not(.scene-cg),
+  .scene-shop > img:not(.scene-cg) {
+    animation: none !important;
+  }
+}
