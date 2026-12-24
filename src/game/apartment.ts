@@ -103,14 +103,28 @@ export function canStand(p: Point, open: readonly DoorId[]): boolean {
   return onFloor || FLOORS.some((r) => inside(r, p));
 }
 
+/** Checks the whole movement segment, not just its destination, so long steps cannot skip through walls. */
+function canMove(from: Point, to: Point, open: readonly DoorId[]): boolean {
+  const distance = Math.hypot(to.x - from.x, to.y - from.y);
+  const samples = Math.max(1, Math.ceil(distance / 4));
+  for (let i = 1; i <= samples; i++) {
+    const p = {
+      x: from.x + ((to.x - from.x) * i) / samples,
+      y: from.y + ((to.y - from.y) * i) / samples,
+    };
+    if (!canStand(p, open)) return false;
+  }
+  return true;
+}
+
 /** One step; slides along a wall when only one axis is free. */
 export function stepBy(from: Point, dx: number, dy: number, open: readonly DoorId[]): Point {
   const both = { x: from.x + dx, y: from.y + dy };
-  if (canStand(both, open)) return both;
+  if (canMove(from, both, open)) return both;
   const sideways = { x: from.x + dx, y: from.y };
-  if (dx !== 0 && canStand(sideways, open)) return sideways;
+  if (dx !== 0 && canMove(from, sideways, open)) return sideways;
   const along = { x: from.x, y: from.y + dy };
-  if (dy !== 0 && canStand(along, open)) return along;
+  if (dy !== 0 && canMove(from, along, open)) return along;
   return from;
 }
 
