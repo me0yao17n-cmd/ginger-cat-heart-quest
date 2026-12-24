@@ -431,7 +431,7 @@ function Play({
       <>
       {node.kind === "search" ? (
         <div data-testid="stage" data-node={node.id} data-kind="search" className="shrink-0 px-3 py-2">
-          <AtticSearchGame key={node.id} onDone={(found) => { sfx("win"); onChange(finishSearch(state, found)); }} />
+          <AtticSearchGame key={node.id} mode={mode} onDone={(found) => { sfx("win"); onChange(finishSearch(state, found)); }} />
         </div>
       ) : node.kind === "sparks" ? (
         <div data-testid="stage" data-node={node.id} data-kind="sparks" className="shrink-0 px-3 py-2">
