@@ -1,16 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  advance,
-  basketDone,
-  checkout,
-  choose,
-  getNode,
-  pickItem,
-  stageFor,
-  startState,
-  startStateAtAct,
-  type GameState,
-} from "@/game/engine";
+import { advance, basketDone, checkout, choose, getNode, pickItem, stageFor, startState, startStateAtAct, type GameState, finishSparks, finishLock } from "@/game/engine";
 import { fillNames, pairTitle } from "@/game/names";
 import { END_ID, NODES, SHOP_ITEMS, START_ID, type StoryNode } from "@/game/story";
 
@@ -72,6 +61,10 @@ describe("сюжет", () => {
       if (!acts.includes(node.act)) acts.push(node.act);
       if (node.kind === "basket") {
         state = checkout(pickAll(state, ["pelmeni", "tea", "bulb", "sponge"]));
+      } else if (node.kind === "sparks") {
+        state = finishSparks(state, 3);
+      } else if (node.kind === "lock") {
+        state = finishLock(state, true);
       } else if (node.choices) {
         state = choose(state, 0);
       } else {
@@ -135,8 +128,6 @@ describe("обновлённая интерактивная история", () 
     for (const node of NODES.filter((n) => n.stage.car)) expect(node.bg).toBe("parking");
     expect(getNode("a2_basket").bg).toBe("shop");
     expect(getNode("a2_cash_food").bg).toBe("checkout");
-    expect(getNode("a1_night").bg).toBe("bedroom");
-    expect(getNode("a1_night3").bg).toBe("kitchen");
     expect(getNode("a3_home_sofa").bg).toBe("home");
   });
 

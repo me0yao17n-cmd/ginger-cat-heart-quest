@@ -39,7 +39,7 @@ function indexByName(files: Record<string, AssetPointer>): Record<string, string
 }
 
 export const SPRITE_URLS = { ...indexByName(spriteFiles), ...indexByName(renewedFiles), ...indexByName(refinedFiles), ...indexByName(pixelFiles), ...indexByName(sceneFiles), ...indexByName(nightFiles), ...indexByName(dayTwoFiles) };
-export const BG_URLS = { ...indexByName(bgFiles), ...indexByName(pixelFiles), ...indexByName(dayTwoFiles), greenhouse: "/greenhouse.svg" };
+export const BG_URLS: Record<string, string> = { ...indexByName(bgFiles), ...indexByName(pixelFiles), ...indexByName(dayTwoFiles), greenhouse: "/greenhouse.svg" };
 
 /** Use a real available Sasha sprite for the chosen outfit; retain the hoodie only as a safety net. */
 export function withPicture(name: string): string {

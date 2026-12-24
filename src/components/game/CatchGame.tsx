@@ -33,7 +33,8 @@ export function CatchGame({ onDone, onSkip }: { onDone?: () => void; onSkip?: ()
   const floorNames = ["Лестничный пролёт", "Пыльная кладовка", "Старый чердак", "Антресоль с сундуками", "Дверь под крышей"];
   const floorHints = ["Разминаемся: ключи уже падают быстрее.", "В кладовке тесно — предметы появляются чаще.", "На чердаке пыль мешает видеть ключи.", "Антресоль: быстрый поток и мало передышек.", "Под самой крышей — максимальная скорость."];
   const floorBackgrounds = ["stairs", "living", "attic", "morning", "roof"] as const;
-  const floorBackground = BG_URLS[floorBackgrounds[level - 1]];
+  const floorKey = floorBackgrounds[level - 1] ?? "attic";
+  const floorBackground = BG_URLS[floorKey];
 
   const commit = (next: CatchRound) => {
     const before = ref.current;
@@ -50,9 +51,9 @@ export function CatchGame({ onDone, onSkip }: { onDone?: () => void; onSkip?: ()
     if (!playing) return;
     let ticks = 0;
     const timer = window.setInterval(() => {
-      const fallSpeed = [2.0, 2.5, 3.1, 3.8, 4.6][level - 1];
-      const interval = [17, 14, 11, 8, 6][level - 1];
-      const dustChance = [0.12, 0.22, 0.32, 0.43, 0.54][level - 1];
+      const fallSpeed = [2.0, 2.5, 3.1, 3.8, 4.6][level - 1] ?? 2.0;
+      const interval = [17, 14, 11, 8, 6][level - 1] ?? 17;
+      const dustChance = [0.12, 0.22, 0.32, 0.43, 0.54][level - 1] ?? 0.12;
       let next = fall(ref.current, fallSpeed);
       if (ticks++ % interval === 0) next = drop(next, 12 + Math.random() * 76, Math.random() < dustChance ? "dust" : "key");
       commitRef.current(next);

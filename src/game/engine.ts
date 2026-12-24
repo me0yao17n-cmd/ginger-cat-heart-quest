@@ -80,7 +80,8 @@ export function stageFor(node: StoryNode, flags: Flags): Stage {
     if (node.stage.scene === "sleep") return { ...node.stage, scene: `sleep-${wear.alina}-${wear.sasha}` };
     if (node.stage.scene === "hug-day") {
       // The hug is composed from the selected day-outfit sprites instead of a fixed illustration.
-      const outfitStage: Stage = { ...node.stage, scene: undefined, alina: "happy", sasha: "blush" };
+      const { scene: _picture, ...cast } = node.stage;
+      const outfitStage: Stage = { ...cast, alina: "happy", sasha: "blush" };
       return { ...outfitStage, sprite: daySprites(outfitStage, flags) };
     }
     return node.stage;

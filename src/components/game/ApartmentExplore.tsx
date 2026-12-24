@@ -61,7 +61,7 @@ export function ApartmentExplore({ onClose, spriteName }: { onClose: () => void;
   const [destination, setDestination] = useState<Point | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
   const positionRef = useRef(pos);
-  const movementTimer = useRef<ReturnType<typeof window.setInterval> | null>(null);
+  const movementTimer = useRef<number | null>(null);
 
   useEffect(() => {
     positionRef.current = pos;
