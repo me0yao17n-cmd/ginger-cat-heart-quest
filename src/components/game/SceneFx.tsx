@@ -45,10 +45,10 @@ const LOOKS: Partial<Record<SceneId, SceneLook>> = {
 };
 
 /** Light, looping life for a full-frame illustration: glowing lamps, blinking lights, snow. */
-export function SceneFx({ scene, motion }: { scene: SceneId; motion: boolean }) {
+export function SceneFx({ scene, motion, light, nodeId }: { scene: SceneId; motion: boolean; light?: "dusk" | "pop" | "dark" | "phone" | "garland"; nodeId?: string }) {
   const look = LOOKS[scene] ?? SLEEP_LOOK;
   return (
-    <div aria-hidden="true" data-testid="scene-fx" data-moving={motion} className="scene-fx pointer-events-none absolute inset-0">
+    <div aria-hidden="true" data-testid="scene-fx" data-scene={scene} data-light={light ?? "ambient"} data-node={nodeId} data-moving={motion} className="scene-fx pointer-events-none absolute inset-0">
       {look.glows?.map((glow, i) => (
         <i
           key={`g${i}`}
