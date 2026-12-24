@@ -90,11 +90,18 @@
 }
 
 .greenhouse-finale[data-motion="false"] *,
-@media (prefers-reduced-motion: reduce) {
+.game-scene[data-node="d2_room9"][data-motion="false"] .scene-duo {
   animation: none !important;
 }
 
 .greenhouse-finale[data-motion="false"] .greenhouse-dust,
 .greenhouse-finale[data-motion="false"] .greenhouse-glint {
   opacity: .16;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .greenhouse-finale *,
+  .game-scene[data-node="d2_room9"] .scene-duo {
+    animation: none !important;
+  }
 }
