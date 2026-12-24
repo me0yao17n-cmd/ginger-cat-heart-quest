@@ -164,7 +164,7 @@ function glide(
   osc.stop(at + duration + 0.03);
 }
 
-export type Sfx = "blip" | "pick" | "spark" | "type" | "purr" | "meow" | "miss" | "win" | "lose" | "page";
+export type Sfx = "blip" | "pick" | "spark" | "type" | "purr" | "meow" | "miss" | "win" | "lose" | "page" | "menu" | "choice" | "advance" | "start" | "door" | "footstep" | "error" | "reward" | "heartbeat";
 
 const SFX_NOTES: Partial<Record<Sfx, string[]>> = {
   type: ["D5"],
@@ -174,6 +174,11 @@ const SFX_NOTES: Partial<Record<Sfx, string[]>> = {
   win: ["C5", "E5", "G5", "C6", "E6", "G6"],
   lose: ["E4", "C4", "A3"],
   page: ["A4", "E5"],
+  menu: ["G5"],
+  choice: ["E5", "A5"],
+  advance: ["A4", "C5", "E5"],
+  start: ["C5", "E5", "G5", "C6"],
+  reward: ["G5", "B5", "D6", "G6"],
 };
 
 export function sfx(kind: Sfx): void {
@@ -188,12 +193,28 @@ export function sfx(kind: Sfx): void {
     for (let i = 0; i < 7; i++) glide("sawtooth", 62, 48, start + i * 0.07, 0.06, 0.2);
     return;
   }
-  if (kind === "miss") {
-    glide("square", 220, 110, start, 0.16, 0.12);
+  if (kind === "miss" || kind === "error") {
+    glide("square", kind === "error" ? 260 : 220, 110, start, 0.16, 0.12);
+    return;
+  }
+  if (kind === "door") {
+    glide("triangle", 150, 72, start, 0.18, 0.16);
+    tone(master, "square", 95, start + 0.12, 0.045, 0.07);
+    return;
+  }
+  if (kind === "footstep") {
+    tone(master, "triangle", 105 + (step % 2) * 18, start, 0.045, 0.055);
+    return;
+  }
+  if (kind === "heartbeat") {
+    glide("sine", 78, 52, start, 0.12, 0.12);
+    glide("sine", 72, 48, start + 0.17, 0.13, 0.1);
     return;
   }
   (SFX_NOTES[kind] ?? []).forEach((note, i) => {
-    if (master) tone(master, kind === "spark" || kind === "win" ? "triangle" : "square", freq(note), start + i * 0.06, kind === "type" ? 0.025 : 0.09, kind === "type" ? 0.025 : 0.16);
+    const duration = kind === "type" ? 0.025 : kind === "menu" ? 0.045 : 0.09;
+    const volume = kind === "type" ? 0.025 : kind === "menu" ? 0.07 : kind === "advance" ? 0.1 : 0.16;
+    if (master) tone(master, kind === "spark" || kind === "win" || kind === "start" || kind === "reward" || kind === "advance" ? "triangle" : "square", freq(note), start + i * (kind === "start" || kind === "reward" ? 0.085 : 0.06), duration, volume);
   });
 }
 
