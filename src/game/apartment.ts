@@ -333,3 +333,15 @@ export function smoothPath(from: Point, path: readonly Point[], open: readonly D
   }
   return out;
 }
+
+/** Advances a companion toward a delayed trail point without crossing walls or closed doors. */
+export function followStep(from: Point, target: Point, open: readonly DoorId[], maxStep = 8): Point {
+  const route = smoothPath(from, findPath(from, target, open), open);
+  const waypoint = route[0] ?? target;
+  const dx = waypoint.x - from.x;
+  const dy = waypoint.y - from.y;
+  const length = Math.hypot(dx, dy);
+  if (length < 0.5) return from;
+  const pace = Math.min(maxStep, length);
+  return stepBy(from, (dx / length) * pace, (dy / length) * pace, open);
+}
