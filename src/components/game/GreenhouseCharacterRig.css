@@ -3,14 +3,17 @@
 .gh-rig-layer{position:absolute;display:block;object-fit:contain;image-rendering:pixelated;user-select:none;-webkit-user-drag:none}
 .gh-alina{height:100%;z-index:2}
 .alina-hair-back{left:0;top:0;width:100%;height:100%;z-index:0;transform-origin:50% 12%}
-.alina-torso{left:18%;top:40%;width:64%;height:52%;z-index:2;transform-origin:50% 8%}
+.alina-torso{left:0;top:40%;width:100%;height:74%;z-index:2;object-fit:fill;clip-path:inset(0 28% 30% 0);transform-origin:50% 8%}
 .alina-arm{top:47%;height:43%;width:22%;z-index:3;transform-origin:50% 8%}
 .alina-arm-left{left:5%}.alina-arm-right{right:5%}
 .alina-head{left:31%;top:12%;width:38%;height:35%;z-index:1}
 .alina-eyes{left:37%;top:27%;width:26%;height:5%;z-index:4}
+.alina-eyes-closed{position:absolute;left:37%;top:27%;width:26%;height:5%;z-index:4;opacity:0;background-image:url("/assets/character-rig/alina-eyes-atlas.png");background-repeat:no-repeat;background-size:400% 100%;background-position:100% 0;image-rendering:pixelated}
+.gh-character-rig[data-motion="true"] .alina-eyes{animation:gh-rig-eyes-open 5.2s steps(1,end) infinite}
+.gh-character-rig[data-motion="true"] .alina-eyes-closed{animation:gh-rig-blink 5.2s steps(1,end) infinite}
 .alina-glasses{left:34%;top:24%;width:32%;height:11%;z-index:5}
 .alina-hair-front{left:0;top:0;width:100%;height:67%;z-index:6;transform-origin:50% 8%}
-.gh-sasha{height:91%;z-index:1}
+.gh-sasha{height:100%;z-index:1}
 .sasha-torso{left:16%;top:38%;width:68%;height:55%;z-index:1;transform-origin:50% 8%}
 .sasha-arm{top:48%;height:43%;width:23%;z-index:2;transform-origin:50% 8%}
 .sasha-arm-left{left:1%}.sasha-arm-right{right:1%}
@@ -29,3 +32,6 @@
 @keyframes gh-rig-arm{0%,100%{transform:rotate(0)}50%{transform:rotate(-1deg)}}
 @keyframes gh-rig-sasha-head{0%,100%{transform:rotate(0)}50%{transform:rotate(.55deg) translateY(-1px)}}
 @media(prefers-reduced-motion:reduce){.gh-character-rig *{animation:none!important}}
+
+@keyframes gh-rig-blink{0%,94%,100%{opacity:0}95%,97%{opacity:1}}
+@keyframes gh-rig-eyes-open{0%,94%,100%{opacity:1}95%,97%{opacity:0}}
