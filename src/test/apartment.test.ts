@@ -11,6 +11,15 @@ describe("прогулка по квартире", () => {
     expect(canStand(inKitchenDoor, ["kitchen"])).toBe(true);
   });
 
+  it("не позволяет перепрыгнуть через закрытый дверной проём длинным шагом", () => {
+    const from = { x: 840, y: 423 };
+    const destination = { x: 970, y: 423 };
+    expect(canStand(from, [])).toBe(true);
+    expect(canStand(destination, [])).toBe(true);
+    expect(stepBy(from, destination.x - from.x, 0, [])).toEqual(from);
+    expect(stepBy(from, destination.x - from.x, 0, ["kitchen"])).toEqual(destination);
+  });
+
   it("до холодильника можно дойти только через открытую кухню", () => {
     const blocked = findPath(START, fridgeFloor, []);
     expect(blocked.at(-1)).not.toEqual(fridgeFloor);
