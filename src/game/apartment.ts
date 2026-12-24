@@ -194,7 +194,12 @@ export function useDoor(walk: Walk, id: DoorId, bodies: readonly Point[] = []): 
   }
 
   if (id === "entrance") {
-    if (isOpen) return say(walk, "Дверь уже закрыта на ночь. Рыжий внутри, все дома.");
+    if (isOpen) {
+      return say(
+        { ...walk, open: walk.open.filter((doorId) => doorId !== id) },
+        "Входная дверь закрыта на ночь. Рыжий внутри, все дома.",
+      );
+    }
     if (walk.task !== "knock") return say(walk, "Входная дверь заперта на ночь. Выходить пока незачем.", "miss");
     const kitchenOpen = walk.open.includes("kitchen");
     return say(
