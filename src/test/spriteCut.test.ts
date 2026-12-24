@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { START, canStand, findPath, smoothPath } from "@/game/apartment";
-import { clearBackdrop, cutFrames, looksLeft, type Frame } from "@/game/spriteCut";
+import { clearBackdrop, cutFrames, looksLeft, trimLightFringe, type Frame } from "@/game/spriteCut";
 
 function sheet(width: number, height: number) {
   const data = new Uint8ClampedArray(width * height * 4).fill(255);
@@ -19,6 +19,22 @@ describe("вырезание персонажей", () => {
     const [a, b] = cutFrames(data, 40, 20, 2, 1);
     expect([a?.x, a?.w]).toEqual([4, 18]);
     expect([b?.x, b?.w]).toEqual([26, 8]);
+  });
+
+  it("убирает белую кайму, соединённую с прозрачным краем по диагонали, но сохраняет внутренние светлые детали", () => {
+    const pixels = new Uint8ClampedArray(7 * 7 * 4);
+    const put = (x: number, y: number, rgba: [number, number, number, number]) =>
+      pixels.set(rgba, (y * 7 + x) * 4);
+    put(1, 1, [245, 245, 245, 255]);
+    put(2, 2, [245, 245, 245, 255]); // diagonal connection to transparent edge
+    for (let y = 3; y <= 5; y++) {
+      for (let x = 3; x <= 5; x++) put(x, y, [60, 30, 80, 255]);
+    }
+    put(4, 4, [245, 245, 245, 255]); // fully enclosed light detail
+    const result = trimLightFringe({ x: 0, y: 0, w: 7, h: 7, anchor: 3, pixels });
+    expect(result.pixels[(1 * 7 + 1) * 4 + 3]).toBe(0);
+    expect(result.pixels[(2 * 7 + 2) * 4 + 3]).toBe(0);
+    expect(result.pixels[(4 * 7 + 4) * 4 + 3]).toBe(255);
   });
 
   it("понимает, в какую сторону смотрит профиль", () => {

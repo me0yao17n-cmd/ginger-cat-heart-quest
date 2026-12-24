@@ -184,7 +184,7 @@ const CAT_ART = {
   key: { sprite: "cat-key", width: "w-[21%]" },
 } as const;
 
-function Cast({ stage, speaker, mode, talking, onPet }: { stage: Stage; speaker: Speaker; mode: NameMode; talking: boolean; onPet?: () => void }) {
+function Cast({ stage, speaker, mode, talking, onPet, nodeId, motion }: { stage: Stage; speaker: Speaker; mode: NameMode; talking: boolean; onPet?: () => void; nodeId?: string; motion?: boolean }) {
   const alinaName = nameOf("A", mode);
   const sashaName = nameOf("S", mode);
   const dim = (who: Speaker) =>
@@ -194,7 +194,7 @@ function Cast({ stage, speaker, mode, talking, onPet }: { stage: Stage; speaker:
   const catSprite = <Sprite name={cat.sprite} alt="Рыжий кот" fallback={<FallbackCat label="Рыжий кот" />} />;
 
   return (
-    <div className={cn("scene-cast pointer-events-none absolute inset-x-0 bottom-0 flex h-[78%] items-end gap-0 px-2", solo ? "justify-start pl-[5%]" : "justify-center")}>
+    <div data-node={nodeId} data-startled={nodeId === "a1_pop"} data-motion={motion} className={cn("scene-cast pointer-events-none absolute inset-x-0 bottom-0 flex h-[78%] items-end gap-0 px-2", solo ? "justify-start pl-[5%]" : "justify-center")}>
 
       {stage.duo ? (
         <div key={stage.duo} className={cn("mx-auto", "scene-duo h-full w-[76%] max-w-[600px]")}>
@@ -397,6 +397,7 @@ function Play({
   }, [node.id, node.kind, node.speaker, node.stage.fx, node.stage.scene]);
 
   const answer = (index: number) => {
+    sfx("choice");
     const after = choose(state, index);
     const text = node.choices?.[index]?.remember;
     setNote(text ? { nodeId: after.nodeId, text } : null);
@@ -408,7 +409,7 @@ function Play({
       typed.finish();
       return;
     }
-    sfx("blip");
+    sfx("advance");
     onChange(advance(state));
   };
 
@@ -449,16 +450,17 @@ function Play({
           </div>
         ) : scene ? (
           <>
-            <SceneFx key={scene} scene={scene} motion={settings.motion} />
+            <SceneFx key={scene} scene={scene} motion={settings.motion} light={stage.light} nodeId={node.id} />
+            {node.id === "d2_room9" ? <Cast stage={stage} speaker={speaker} mode={mode} talking={!typed.done} nodeId={node.id} motion={settings.motion} /> : null}
           </>
         ) : (
           <>
             {stage.props ? <StageProps props={stage.props} /> : null}
-            <Cast stage={stage} speaker={speaker} mode={mode} talking={!typed.done}
+            <Cast stage={stage} speaker={speaker} mode={mode} talking={!typed.done} nodeId={node.id} motion={settings.motion}
               {...(node.id === "a3_touch" ? { onPet: () => { sfx("purr"); answer(0); } } : {})} />
           </>
         )}
-        {scene ? null : <Atmosphere bg={node.bg} motion={settings.motion} flicker={LAMP_FLICKER.has(node.id)} />}
+        {scene ? null : <Atmosphere bg={node.bg} motion={settings.motion} flicker={LAMP_FLICKER.has(node.id)} light={stage.light} nodeId={node.id} />}
         {node.stage.fx === "spark" && !scene ? <Sparks /> : null}
       </div>
       )}
@@ -621,6 +623,7 @@ export function Game() {
   const [chaptersOpen, setChaptersOpen] = useState(false);
 
   const startNew = () => {
+    sfx("start");
     setHistory([]);
     clearSave();
     change(startState());
@@ -629,6 +632,7 @@ export function Game() {
   };
 
   const startChapter = (act: number) => {
+    sfx("start");
     setHistory([]);
     change(startStateAtAct(act));
     setScreen("game");

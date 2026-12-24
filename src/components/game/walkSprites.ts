@@ -42,12 +42,12 @@ export function useWalkSprites(url: string): { alina: WalkSet; sasha: WalkSet } 
           small.getContext("2d")!.putImageData(new ImageData(new Uint8ClampedArray(frame.pixels), frame.w, frame.h), 0, 0);
           return { url: small.toDataURL(), w: frame.w, h: frame.h, anchor: frame.anchor };
         };
-        // Only one side view is drawn; the other direction is its exact mirror.
-        // His side drawings in this sheet look the opposite way from hers.
-        const left = looksLeft(frames[2]!);
-        const build = (first: number, sideLooksLeft: boolean): WalkSet => {
+        // Each hero has their own side-facing direction in the shared sheet.
+        // Reusing Alina's orientation for Sasha made his left/right walk frames reversed.
+        const build = (first: number): WalkSet => {
           const column = (c: number) => [0, 1, 2].map((row) => toUrl(row * COLS + first + c));
           const side = column(2);
+          const sideLooksLeft = looksLeft(frames[first + 2]!);
           return {
             height: frames[first]!.h,
             views: [
@@ -58,7 +58,7 @@ export function useWalkSprites(url: string): { alina: WalkSet; sasha: WalkSet } 
             ],
           };
         };
-        const ready = { alina: build(0, left), sasha: build(4, !left) };
+        const ready = { alina: build(0), sasha: build(4) };
         if (alive) setSets(ready);
       } catch {
         // The plain grid slicing stays on screen.
