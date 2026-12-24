@@ -31,6 +31,7 @@ import { FallbackCat, FallbackDuo, FallbackPerson, FallbackProp, Icon, ItemIcon 
 import { Backdrop, Sprite } from "./Sprite";
 import { Atmosphere } from "./Atmosphere";
 import { SceneFx } from "./SceneFx";
+import { GreenhouseFinale } from "./GreenhouseFinale";
 import { CatchGame } from "./CatchGame";
 import { SparkGame } from "./SparkGame";
 import { HARD_RULES } from "@/game/sparks";
@@ -438,6 +439,7 @@ function Play({
         data-motion={settings.motion}
       >
         <Backdrop key={node.bg} id={node.bg} {...(stage.scene ? { scene: stage.scene, onSceneFail: sceneFailed } : {})} />
+        {node.id === "d2_room9" ? <GreenhouseFinale motion={settings.motion} /> : null}
         {node.kind === "card" ? (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-night/70 px-4 text-center">
             <p className="font-pixel text-sm text-neon-cyan">Акт {node.act}</p>
