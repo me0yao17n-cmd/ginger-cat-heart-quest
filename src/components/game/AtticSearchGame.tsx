@@ -4,7 +4,7 @@ import { BG_URLS } from "@/game/assets";
 import { nameOf, type NameMode } from "@/game/names";
 import { SEARCH_SPOTS } from "@/game/story";
 
-export function AtticSearchGame({ onDone }: { onDone: (found: string[]) => void }) {
+export function AtticSearchGame({ onDone, mode }: { onDone: (found: string[]) => void; mode: NameMode }) {
   const [found, setFound] = useState<string[]>([]);
   const [active, setActive] = useState<string | null>(null);
   const required = SEARCH_SPOTS.filter((spot) => spot.required);
@@ -52,7 +52,7 @@ export function AtticSearchGame({ onDone }: { onDone: (found: string[]) => void 
         {selected ? (
           <>
             <p className="mb-1 font-pixel text-[10px] text-neon-cyan">
-              {selected.speaker === "sasha" ? nameOf("S", "full") : nameOf("A", "full")} · {selected.name}
+              {selected.speaker === "sasha" ? nameOf("S", mode) : nameOf("A", mode)} · {selected.name}
             </p>
             <p className="font-body text-lg leading-6 text-card-foreground">{selected.text}</p>
             {selected.required ? <p className="mt-2 font-pixel text-[9px] text-spark">Важная улика найдена</p> : null}
