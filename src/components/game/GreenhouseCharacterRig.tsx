@@ -17,6 +17,7 @@ export function GreenhouseCharacterRig({ motion }: { motion: boolean }) {
         <Layer file="alina-arm-right.png" className="alina-arm alina-arm-right" />
         <Layer file="alina-head.png" className="alina-head" />
         <Layer file="alina-eyes-open.png" className="alina-eyes" />
+        <span className="alina-eyes-closed" aria-hidden="true" />
         <Layer file="alina-glasses.png" className="alina-glasses" />
         <Layer file="alina-hair-front.png" className="alina-hair-front" />
       </div>
