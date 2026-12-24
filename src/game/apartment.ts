@@ -34,21 +34,22 @@ export interface FurnitureDefinition {
   y: number;
   width: number;
   height: number;
+  anchorY: number;
   collision: Rect;
   interaction: Point;
 }
 
 export const APARTMENT_FURNITURE: readonly FurnitureDefinition[] = [
-  { id: "shelf", label: "Стеллаж в спальне", x: 160, y: 330, width: 76, height: 76, collision: { x: 136, y: 294, w: 48, h: 65 }, interaction: { x: 160, y: 330 } },
-  { id: "bed", label: "Кровать", x: 310, y: 335, width: 76, height: 76, collision: { x: 280, y: 307, w: 60, h: 60 }, interaction: { x: 310, y: 335 } },
-  { id: "nightstand", label: "Тумбочка", x: 468, y: 275, width: 76, height: 76, collision: { x: 444, y: 299, w: 48, h: 65 }, interaction: { x: 468, y: 275 } },
-  { id: "stove", label: "Плита", x: 950, y: 300, width: 76, height: 76, collision: { x: 921, y: 267, w: 58, h: 69 }, interaction: { x: 950, y: 300 } },
-  { id: "fridge", label: "Холодильник", x: 1440, y: 300, width: 76, height: 76, collision: { x: 1405, y: 263, w: 70, h: 109 }, interaction: { x: 1440, y: 300 } },
-  { id: "sofa", label: "Диван", x: 1100, y: 745, width: 76, height: 76, collision: { x: 1069, y: 713, w: 60, h: 52 }, interaction: { x: 1100, y: 745 } },
-  { id: "table", label: "Журнальный столик", x: 1280, y: 762, width: 76, height: 76, collision: { x: 1249, y: 748, w: 62, h: 83 }, interaction: { x: 1280, y: 762 } },
-  { id: "window", label: "Окно гостиной", x: 1400, y: 660, width: 76, height: 76, collision: { x: 1364, y: 622, w: 72, h: 68 }, interaction: { x: 1400, y: 660 } },
-  { id: "catbed", label: "Лежанка", x: 1183, y: 748, width: 76, height: 76, collision: { x: 1154, y: 733, w: 58, h: 79 }, interaction: { x: 1183, y: 748 } },
-  { id: "tv", label: "Телевизор", x: 1545, y: 745, width: 76, height: 76, collision: { x: 1507, y: 715, w: 76, h: 72 }, interaction: { x: 1545, y: 745 } },
+  { id: "shelf", label: "Стеллаж в спальне", x: 160, y: 330, width: 76, height: 76, anchorY: 42, collision: { x: 136, y: 294, w: 48, h: 65 }, interaction: { x: 160, y: 330 } },
+  { id: "bed", label: "Кровать", x: 310, y: 335, width: 76, height: 76, anchorY: 42, collision: { x: 280, y: 307, w: 60, h: 60 }, interaction: { x: 310, y: 335 } },
+  { id: "nightstand", label: "Тумбочка", x: 468, y: 275, width: 76, height: 76, anchorY: 42, collision: { x: 444, y: 299, w: 48, h: 65 }, interaction: { x: 468, y: 275 } },
+  { id: "stove", label: "Плита", x: 950, y: 300, width: 76, height: 76, anchorY: 42, collision: { x: 921, y: 267, w: 58, h: 69 }, interaction: { x: 950, y: 300 } },
+  { id: "fridge", label: "Холодильник", x: 1440, y: 300, width: 76, height: 76, anchorY: 42, collision: { x: 1405, y: 263, w: 70, h: 109 }, interaction: { x: 1440, y: 300 } },
+  { id: "sofa", label: "Диван", x: 1100, y: 745, width: 76, height: 76, anchorY: 42, collision: { x: 1069, y: 713, w: 60, h: 52 }, interaction: { x: 1100, y: 745 } },
+  { id: "table", label: "Журнальный столик", x: 1280, y: 762, width: 76, height: 76, anchorY: 42, collision: { x: 1249, y: 748, w: 62, h: 83 }, interaction: { x: 1280, y: 762 } },
+  { id: "window", label: "Окно гостиной", x: 1400, y: 660, width: 76, height: 76, anchorY: 42, collision: { x: 1364, y: 622, w: 72, h: 68 }, interaction: { x: 1400, y: 660 } },
+  { id: "catbed", label: "Лежанка", x: 1183, y: 748, width: 76, height: 76, anchorY: 42, collision: { x: 1154, y: 733, w: 58, h: 79 }, interaction: { x: 1183, y: 748 } },
+  { id: "tv", label: "Телевизор", x: 1545, y: 745, width: 76, height: 76, anchorY: 42, collision: { x: 1507, y: 715, w: 76, h: 72 }, interaction: { x: 1545, y: 745 } },
 ];
 
 export type DoorId = "kitchen" | "living" | "wardrobe" | "entrance";
