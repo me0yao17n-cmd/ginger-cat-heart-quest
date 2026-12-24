@@ -39,6 +39,17 @@ export function resolveNext(node: StoryNode, flags: Flags): string | undefined {
   return node.next;
 }
 
+/** Passes over the lines that belong to answers the player did not give. */
+export function land(id: string, flags: Flags): string {
+  let node = getNode(id);
+  while (node.only && flags[node.only.flag] !== node.only.eq) {
+    const next = resolveNext(node, flags);
+    if (!next) break;
+    node = getNode(next);
+  }
+  return node.id;
+}
+
 const BED_PROPS: Record<string, Prop> = { window: "bed-window", sofa: "bed-sofa", box: "bed-box" };
 const BAG_PROPS: Record<string, Prop> = { sasha: "bags-sasha", both: "bags-both" };
 const GARLAND_PROPS: Record<string, Prop> = { lit: "garland-lit", dim: "garland-dim" };
@@ -111,16 +122,17 @@ export function advance(state: GameState): GameState {
   const node = getNode(state.nodeId);
   if (node.choices || node.kind === "basket" || node.kind === "sparks" || node.kind === "end") return state;
   const next = resolveNext(node, state.flags);
-  return next ? { ...state, nodeId: next } : state;
+  return next ? { ...state, nodeId: land(next, state.flags) } : state;
 }
 
 export function choose(state: GameState, index: number): GameState {
   const choice = getNode(state.nodeId).choices?.[index];
   if (!choice) return state;
+  const flags = { ...state.flags, ...choice.set };
   return {
     ...state,
-    nodeId: choice.next,
-    flags: { ...state.flags, ...choice.set },
+    nodeId: land(choice.next, flags),
+    flags,
     sparks: state.sparks + (choice.sparks ?? 0),
   };
 }
@@ -141,7 +153,7 @@ export function checkout(state: GameState): GameState {
   if (node.kind !== "basket" || !basketDone(state.basket)) return state;
   const flags = { ...state.flags, catFood: state.basket.includes("catfood") ? "yes" : "no" };
   const next = resolveNext(node, flags);
-  return next ? { ...state, flags, nodeId: next } : state;
+  return next ? { ...state, flags, nodeId: land(next, flags) } : state;
 }
 
 /**
@@ -154,7 +166,7 @@ export function finishSparks(state: GameState, stars: number): GameState {
   const won = Math.max(0, Math.min(3, Math.floor(stars)));
   const flags = { ...state.flags, garland: won > 0 ? "lit" : "dim" };
   const next = resolveNext(node, flags);
-  return next ? { ...state, flags, sparks: state.sparks + won, nodeId: next } : state;
+  return next ? { ...state, flags, sparks: state.sparks + won, nodeId: land(next, flags) } : state;
 }
 
 /** Ends the attic mini-game: the couple opened the lock, or the cat did it for them. */
@@ -163,11 +175,14 @@ export function finishLock(state: GameState, picked: boolean): GameState {
   if (node.kind !== "lock") return state;
   const flags = { ...state.flags, lock: picked ? "picked" : "cat" };
   const next = resolveNext(node, flags);
-  return next ? { ...state, flags, sparks: state.sparks + (picked ? 1 : 0), nodeId: next } : state;
+  return next ? { ...state, flags, sparks: state.sparks + (picked ? 1 : 0), nodeId: land(next, flags) } : state;
 }
 
-/** The name of the ending, by how many sparks the couple collected. */
-export function endingTitle(sparks: number): string {
+/** The name of the ending: by the last answers, otherwise by how many sparks the couple collected. */
+export function endingTitle(sparks: number, flags: Flags = {}): string {
+  if (flags["ending"] === "family") return "Большая семья";
+  if (flags["ending"] === "sunday") return "Воскресный пирог";
+  if (flags["ending"] === "free") return flags["catTrust"] === "yes" ? "Он выбрал вас" : "Кот на два дома";
   if (sparks >= 11) return "Дом, где искрит";
   if (sparks >= 6) return "Тёплый дом";
   return "Дом, который только начинается";

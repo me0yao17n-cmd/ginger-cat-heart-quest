@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { advance, basketDone, checkout, choose, getNode, pickItem, stageFor, startState, startStateAtAct, type GameState, finishSparks, finishLock } from "@/game/engine";
+import { advance, basketDone, checkout, choose, endingTitle, getNode, pickItem, stageFor, startState, startStateAtAct, type GameState, finishSparks, finishLock } from "@/game/engine";
 import { fillNames, pairTitle } from "@/game/names";
 import { END_ID, NODES, SHOP_ITEMS, START_ID, type StoryNode } from "@/game/story";
 
@@ -27,7 +27,7 @@ describe("имена", () => {
   it("в тексте истории нет имён, написанных мимо переключателя", () => {
     const literal = /Алин|Саш|Шур|(^|[^а-яё])Ал[яюие]([^а-яё]|$)/i;
     const texts = [
-      ...NODES.flatMap((n) => [n.text, ...(n.choices ?? []).map((c) => c.label)]),
+      ...NODES.flatMap((n) => [n.text, ...(n.choices ?? []).flatMap((c) => [c.label, c.remember ?? ""])]),
       ...SHOP_ITEMS.map((item) => item.text),
     ];
     expect(texts.filter((text) => literal.test(text))).toEqual([]);
@@ -208,3 +208,36 @@ describe("рисунки следуют за выбором", () => {
   });
 });
 
+
+describe("ответы влияют на сюжет", () => {
+  const walkToEnd = (flags: Record<string, string>, pick: number) => {
+    let state: GameState = { ...startState(), nodeId: "f_bell", flags };
+    const seen: string[] = [state.nodeId];
+    for (let i = 0; i < 60 && state.nodeId !== END_ID; i++) {
+      state = getNode(state.nodeId).choices ? choose(state, pick) : advance(state);
+      seen.push(state.nodeId);
+    }
+    return { state, seen };
+  };
+
+  it("реплики появляются только после своих ответов", () => {
+    const none = walkToEnd({}, 2).seen;
+    expect(none).toEqual(["f_bell", "f_rosa", "f_move", "f_choice", "f_guest", "f_last", END_ID]);
+    const all = walkToEnd({ garland: "lit", postcard: "yes", atticChoice: "plants", comfort: "hug", toy: "pika", bags: "sasha" }, 2).seen;
+    for (const id of ["f_lit", "f_post", "f_post2", "f_plants", "f_hug", "f_toy_pika", "f_bags"]) expect(all).toContain(id);
+    for (const id of ["f_dim", "f_lights", "f_joke", "f_toy_monkey", "f_team"]) expect(all).not.toContain(id);
+  });
+
+  it("финал зависит от ответа и от доверия кота", () => {
+    const trusted = walkToEnd({ catTrust: "yes" }, 0);
+    expect(trusted.seen).toContain("f_free_yes");
+    expect(endingTitle(trusted.state.sparks, trusted.state.flags)).toBe("Он выбрал вас");
+    const shy = walkToEnd({}, 0);
+    expect(shy.seen).toContain("f_free_no");
+    expect(endingTitle(shy.state.sparks, shy.state.flags)).toBe("Кот на два дома");
+    const gave = walkToEnd({}, 1);
+    expect(endingTitle(gave.state.sparks, gave.state.flags)).toBe("Воскресный пирог");
+    const guest = walkToEnd({}, 2);
+    expect(endingTitle(guest.state.sparks, guest.state.flags)).toBe("Большая семья");
+  });
+});

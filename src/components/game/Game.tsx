@@ -370,6 +370,8 @@ function Play({
   // A full-frame illustration replaces the cast; if it cannot load, the cast is drawn instead.
   const [failedScene, setFailedScene] = useState<string | null>(null);
   const [exploring, setExploring] = useState(false);
+  // "This will be remembered": stays on the line right after the answer.
+  const [note, setNote] = useState<{ nodeId: string; text: string } | null>(null);
   const [walk, setWalk] = useState(newWalk);
   const canExplore = ["living", "home", "kitchen", "bedroom", "morning", "stairs", "attic"].includes(node.bg) && !["sparks", "lock", "basket", "card", "end"].includes(node.kind);
   const scene = stage.scene && failedScene !== stage.scene ? stage.scene : undefined;
@@ -389,6 +391,13 @@ function Play({
     else if (node.speaker === "cat" || node.stage.scene === "catmeet") sfx("meow");
     else if (node.kind === "card") sfx("page");
   }, [node.id, node.kind, node.speaker, node.stage.fx, node.stage.scene]);
+
+  const answer = (index: number) => {
+    const after = choose(state, index);
+    const text = node.choices?.[index]?.remember;
+    setNote(text ? { nodeId: after.nodeId, text } : null);
+    onChange(after);
+  };
 
   const next = () => {
     if (!typed.done) {
@@ -440,7 +449,7 @@ function Play({
           <>
             {stage.props ? <StageProps props={stage.props} /> : null}
             <Cast stage={stage} speaker={speaker} mode={mode} talking={!typed.done}
-              {...(node.id === "a3_touch" ? { onPet: () => { sfx("purr"); onChange(choose(state, 0)); } } : {})} />
+              {...(node.id === "a3_touch" ? { onPet: () => { sfx("purr"); answer(0); } } : {})} />
           </>
         )}
         {scene ? null : <Atmosphere bg={node.bg} motion={settings.motion} flicker={LAMP_FLICKER.has(node.id)} />}
@@ -453,7 +462,7 @@ function Play({
             <p className="mb-2 bg-background px-2 py-1 font-body text-xl text-neon-cyan">{actions.hint}</p>
             <div className="grid grid-cols-3 gap-2">
               {actions.labels.map((label, index) => (
-                <button key={label} type="button" onClick={() => { sfx("pick"); onChange(choose(state, index)); }}
+                <button key={label} type="button" onClick={() => { sfx("pick"); answer(index); }}
                   className="pixel-btn min-h-11 bg-secondary px-1 py-2 font-body text-xl font-bold text-foreground">
                   {label}
                 </button>
@@ -463,6 +472,11 @@ function Play({
         ) : null}
       {node.kind === "basket" ? <Basket basket={state.basket} onPick={(id) => { sfx("pick"); onChange(pickItem(state, id)); }} /> : null}
       <div className="dialogue-area flex flex-1 shrink-0 flex-col gap-3 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        {note && note.nodeId === node.id ? (
+          <p data-testid="remember" role="status" className="border-2 border-primary bg-card px-3 py-1 text-center font-body text-lg text-primary">
+            ♥ {fillNames(note.text, mode).replaceAll("{catName}", state.flags["catName"] ?? "Кот")}
+          </p>
+        ) : null}
         <div className="dialogue-box relative min-h-32 px-3 pt-4 pb-3" aria-live="polite">
           {name ? (
             <p
@@ -492,7 +506,7 @@ function Play({
           {node.kind === "end" ? (
             <>
               <p data-testid="ending" className="text-center font-pixel text-xs leading-5 text-neon-cyan">
-                {endingTitle(state.sparks)}
+                {endingTitle(state.sparks, state.flags)}
                 <br />
                 Искр собрано: {state.sparks}
               </p>
@@ -526,7 +540,7 @@ function Play({
                 variant="secondary"
                 onClick={() => {
                   sfx("blip");
-                  onChange(choose(state, index));
+                  answer(index);
                 }}
               >
                 {choice.preview ? (

@@ -72,6 +72,8 @@ export interface Choice {
   sparks?: number;
   /** Sprite shown on the choice card, so an outfit can be picked by its picture. */
   preview?: string;
+  /** Short note shown after the answer: this choice will matter later. */
+  remember?: string;
 }
 
 export interface StoryNode {
@@ -84,6 +86,8 @@ export interface StoryNode {
   stage: Stage;
   next?: string;
   when?: Cond[];
+  /** The line is shown only if an earlier answer matches; otherwise the story passes to `next`. */
+  only?: { flag: string; eq: string };
   choices?: Choice[];
 }
 
@@ -151,6 +155,7 @@ const stairs = scene(6, "stairs");
 const attic = scene(6, "attic");
 const atticRoom = scene(7, "greenhouse");
 const inLight = (stage: Stage, light: Light): Stage => ({ ...stage, light });
+const onlyIf = (flag: string, eq: string, node: StoryNode): StoryNode => ({ ...node, only: { flag, eq } });
 
 export const START_ID = "a1_card";
 /** Where day one used to stop; saves made there carry on into day two. */
@@ -238,14 +243,13 @@ export const NODES: StoryNode[] = [
     "ПОКА нет. Лежанка должна настояться. Куда поставим?",
     pair("bed", "neutral"),
     [
-      { label: "У окна — смотреть на птиц", next: "a1_bed_window", set: { bedSpot: "window" } },
+      { label: "У окна — смотреть на птиц", next: "a1_bed_window", set: { bedSpot: "window" }, remember: "Место для кота выбрано" },
       {
         label: "У дивана — поближе к нам",
         next: "a1_bed_sofa",
         set: { bedSpot: "sofa" },
-        sparks: 1,
-      },
-      { label: "В коробку. Коты любят коробки", next: "a1_bed_box", set: { bedSpot: "box" } },
+        sparks: 1, remember: "Место для кота выбрано" },
+      { label: "В коробку. Коты любят коробки", next: "a1_bed_box", set: { bedSpot: "box" }, remember: "Место для кота выбрано" },
     ],
   ),
   flat1("a1_bed_window", "sasha", "Хороший выбор. Птицы — это кошачий телевизор.", { sasha: "thinking" }, "a1_dusk"),
@@ -293,8 +297,8 @@ export const NODES: StoryNode[] = [
     "Два пакета. Сорок метров до подъезда. Кто несёт?",
     pair("confused", "thinking"),
     [
-      { label: "{S} — оба, он сильный", next: "a2_bags_sasha", set: { bags: "sasha" } },
-      { label: "Поровну — мы же команда", next: "a2_bags_both", set: { bags: "both" }, sparks: 1 },
+      { label: "{S} — оба, он сильный", next: "a2_bags_sasha", set: { bags: "sasha" }, remember: "{S} это запомнит…" },
+      { label: "Поровну — мы же команда", next: "a2_bags_both", set: { bags: "both" }, sparks: 1, remember: "{S} это запомнит: вы команда" },
       { label: "Пакеты поедут в машине", next: "a2_bags_car", set: { bags: "car" } },
     ],
   ),
@@ -404,7 +408,7 @@ export const NODES: StoryNode[] = [
     "Кот нюхает пальцы {A:gen}, потом рукав {S:gen} — и трётся лбом о них обоих сразу. Он вам доверяет.",
     withCat("happy", "blush", "happy"),
     [
-      { label: "Погладить кота", next: "a3_pet", sparks: 1, set: { catTrust: "yes" } },
+      { label: "Погладить кота", next: "a3_pet", sparks: 1, set: { catTrust: "yes" }, remember: "{catName} начинает вам доверять" },
       { label: "Подождать — пусть привыкнет", next: "a3_wait" },
     ],
   ),
@@ -522,9 +526,9 @@ export const NODES: StoryNode[] = [
   night("a4_warm2", "alina", "…Всё. Я передумала мёрзнуть.", { duo: "hug", cat: true, scene: "hug" }, "a4_tea"),
   night("a4_tea", "narrator", "Чай с бергамотом пахнет как «всё будет хорошо». {catName} обходит спальню по кругу и принимает её.", atHome("happy", "neutral", true), "a4_talk"),
   night("a4_talk", "alina", "Знаешь, чего я боялась? Что в новой квартире будет чужое эхо.", atHome("sad", "neutral", true), [
-    { label: "Обнять её", next: "a4_hug", sparks: 1 },
-    { label: "Пошутить про коробки", next: "a4_joke" },
-    { label: "Спросить у кота", next: "a4_askcat" },
+    { label: "Обнять её", set: { comfort: "hug" }, next: "a4_hug", sparks: 1, remember: "{A} это запомнит" },
+    { label: "Пошутить про коробки", set: { comfort: "joke" }, next: "a4_joke", remember: "{A} это запомнит" },
+    { label: "Спросить у кота", next: "a4_askcat", set: { comfort: "cat" }, remember: "{catName} это запомнит" },
   ]),
   night("a4_hug", "narrator", "{S} молча обнимает её — крепко, вместе с пледом и всеми её страхами.", { duo: "hug", cat: true, scene: "hug" }, "a4_hug2"),
   night("a4_hug2", "sasha", "Эхо уже наше. Оно сегодня весь день смеялось твоим голосом.", { duo: "hug", cat: true, scene: "hug" }, "a4_bed"),
@@ -567,9 +571,9 @@ export const NODES: StoryNode[] = [
   morning("d2_find2", "alina", "Ой… {S:voc}. Смотри, кто тут.", pair("shy", "confused"), "d2_toys"),
   morning("d2_toys", "narrator", "В коробке, прижавшись друг к другу, сидят трое: жёлтый Пикачу, Май Мелоди в розовом капюшоне и плюшевая обезьянка с длинными лапами. Доехали. Все.", { alina: "happy", sasha: "blush", scene: "toys" }, "d2_toys2"),
   morning("d2_toys2", "alina", "Мои хорошие… Кого достать первым?", { alina: "happy", sasha: "blush", scene: "toys" }, [
-    { label: "Пикачу", next: "d2_pika", set: { toy: "pika" } },
-    { label: "Май Мелоди", next: "d2_melody", set: { toy: "melody" } },
-    { label: "Обезьянку", next: "d2_monkey", set: { toy: "monkey" } },
+    { label: "Пикачу", next: "d2_pika", set: { toy: "pika" }, remember: "Эта игрушка ещё появится" },
+    { label: "Май Мелоди", next: "d2_melody", set: { toy: "melody" }, remember: "Эта игрушка ещё появится" },
+    { label: "Обезьянку", next: "d2_monkey", set: { toy: "monkey" }, remember: "Эта игрушка ещё появится" },
   ]),
   morning("d2_pika", "alina", "Пикачу! Помнишь? Ты принёс его просто так, без повода. Сказал: «Он жёлтый, как твоё настроение по утрам».", pair("happy", "blush"), "d2_pika2"),
   morning("d2_pika2", "sasha", "По утрам после кофе. Важное уточнение.", pair("happy", "thinking"), "d2_love"),
@@ -599,7 +603,7 @@ export const NODES: StoryNode[] = [
   stairs("d2_st2", "alina", "Как тут красиво… И мы здесь живём?", pair("sparkle", "blush"), "d2_st3"),
   stairs("d2_st3", "narrator", "Где-то наверху звякает железо. Дзынь. Дзынь. Ключ считает ступеньки.", pair("confused", "thinking"), [
     { label: "Бежать наверх на звук", next: "d2_run" },
-    { label: "Заглянуть за старые почтовые ящики", next: "d2_mail", set: { postcard: "yes" }, sparks: 1 },
+    { label: "Заглянуть за старые почтовые ящики", next: "d2_mail", set: { postcard: "yes" }, sparks: 1, remember: "Находка ещё пригодится" },
     { label: "Позвать: «кс-кс-кс»", next: "d2_call" },
   ]),
   stairs("d2_run", "sasha", "Третий этаж… четвёртый… Кто придумал дома без лифта?", pair("happy", "annoyed"), "d2_up"),
@@ -641,9 +645,9 @@ export const NODES: StoryNode[] = [
   atticRoom("d2_room3", "sasha", "И дверь закрывали не от нас. Просто сюда давно никто не поднимался.", pair("neutral", "thinking"), "d2_room4"),
   atticRoom("d2_room4", "narrator", "На столе лежит тетрадь прежних жильцов. Между страницами — засушенный цветок и короткая запись: «Оставили это место тем, кто однажды назовёт его домом».", pair("shy", "blush"), "d2_room5"),
   atticRoom("d2_room5", "alina", "Как думаешь, что сделать первым?", pair("happy", "neutral"), [
-    { label: "Полить ростки и спасти их", next: "d2_water", set: { atticChoice: "plants" }, sparks: 1 },
-    { label: "Зажечь старую гирлянду", next: "d2_garland", set: { atticChoice: "lights" }, sparks: 1 },
-    { label: "Открыть тетрадь и прочитать дальше", next: "d2_diary", set: { atticChoice: "diary" } },
+    { label: "Полить ростки и спасти их", next: "d2_water", set: { atticChoice: "plants" }, sparks: 1, remember: "Дом это запомнит" },
+    { label: "Зажечь старую гирлянду", next: "d2_garland", set: { atticChoice: "lights" }, sparks: 1, remember: "Дом это запомнит" },
+    { label: "Открыть тетрадь и прочитать дальше", next: "d2_diary", set: { atticChoice: "diary" }, remember: "Дом это запомнит" },
   ]),
   atticRoom("d2_water", "narrator", "{A} находит лейку под столом. Вода тихо стучит по земле, и один из ростков будто расправляет листья.", pair("happy", "blush"), "d2_room6"),
   atticRoom("d2_garland", "sasha", "Провод целый. Держи вилку… Есть! Теперь тут похоже на место, где хочется остаться.", inLight(pair("sparkle", "blush"), "garland"), "d2_room6"),
@@ -651,7 +655,43 @@ export const NODES: StoryNode[] = [
   atticRoom("d2_room6", "narrator", "{catName} запрыгивает на стол, сворачивается рядом с тетрадью и начинает мурлыкать. В стекле отражаются трое — и впервые эта странная находка кажется не чужой, а своей.", withCat("happy", "blush", "happy"), "d2_room7"),
   atticRoom("d2_room7", "sasha", "Похоже, у нас теперь есть ещё одна комната. И официальный кот, который решает, кому сюда можно.", withCat("happy", "blush"), "d2_room8"),
   atticRoom("d2_room8", "alina", "Тогда завтра принесём сюда плед, нормальные лампочки и что-нибудь вкусное. А сегодня просто посидим?", withCat("shy", "blush", "happy"), "d2_room9"),
-  atticRoom("d2_room9", "narrator", "Они устраиваются у окна. Внизу шумит город, над головой тихо потрескивает старое стекло, а рыжий кот уже спит между ними.", { duo: "together", cat: true }, END_ID),
+  atticRoom("d2_room9", "narrator", "Они устраиваются у окна. Внизу шумит город, над головой тихо потрескивает старое стекло, а рыжий кот уже спит между ними.", { duo: "together", cat: true }, "f_bell"),
+
+  // Развязка: прежняя хозяйка. Здесь отзываются ответы, данные раньше.
+  atticRoom("f_bell", "narrator", "Скрипит лесенка. {catName} вскакивает раньше всех. В дверях стоит маленькая седая женщина с пирогом в руках.", withCat("confused", "confused", "walk"), "f_rosa"),
+  atticRoom("f_rosa", "narrator", "«Я Роза. Жила в вашей квартире тридцать лет. А этот рыжий… раньше спал у меня в ногах».", withCat("confused", "thinking"), "f_lit"),
+  onlyIf("garland", "lit", atticRoom("f_lit", "narrator", "«Гирлянду над подъездом вы зажгли? Я увидела её из окна напротив и поняла: дом снова живой».", withCat("happy", "blush"), "f_dim")),
+  onlyIf("garland", "dim", atticRoom("f_dim", "narrator", "«Над подъездом горел один огонёк. Я тоже когда-то начинала здесь с одного».", withCat("shy", "neutral"), "f_post")),
+  onlyIf("postcard", "yes", atticRoom("f_post", "alina", "А открытка за почтовыми ящиками — ваша? «Пусть вас всегда кто-нибудь ждёт».", withCat("shy", "blush"), "f_post2")),
+  onlyIf("postcard", "yes", atticRoom("f_post2", "narrator", "Роза долго молчит. «Это муж мне написал. Я искала её двадцать лет».", withCat("sad", "neutral"), "f_plants")),
+  onlyIf("atticChoice", "plants", atticRoom("f_plants", "narrator", "Роза видит политые ростки и гладит листья. «Мой лимон. Я думала, он засох».", withCat("happy", "blush"), "f_lights")),
+  onlyIf("atticChoice", "lights", atticRoom("f_lights", "narrator", "Роза смотрит на огоньки. «Эту гирлянду вешал мой муж. Давно она не горела».", inLight(withCat("happy", "blush"), "garland"), "f_diary")),
+  onlyIf("atticChoice", "diary", atticRoom("f_diary", "narrator", "«Вы дочитали тетрадь? Тогда знаете: этот кот всё решает сам».", withCat("confused", "thinking"), "f_move")),
+  atticRoom("f_move", "narrator", "«Я переехала к дочери через двор. А он всё убегал обратно. Я пришла его забрать».", withCat("sad", "thinking"), "f_hug"),
+  onlyIf("comfort", "hug", atticRoom("f_hug", "narrator", "{A} замирает. {S} молча берёт её за руку и прижимает к себе — как в первую ночь.", { duo: "hug", cat: true }, "f_joke")),
+  onlyIf("comfort", "joke", atticRoom("f_joke", "sasha", "Дыши. В крайнем случае заведём кошачью посменку. Коробок для графика хватит.", withCat("sad", "thinking"), "f_ask")),
+  onlyIf("comfort", "cat", atticRoom("f_ask", "narrator", "{A} смотрит на кота, как в первую ночь. {catName} щурится: мол, всё под контролем.", withCat("shy", "neutral"), "f_choice")),
+  atticRoom("f_choice", "alina", "{S:voc}… что мы ей скажем?", withCat("sad", "neutral"), [
+    { label: "«Пусть он сам выберет»", next: "f_free", set: { ending: "free" }, remember: "Теперь решает {catName}" },
+    { label: "«Это ваш кот. Забирайте»", next: "f_give", set: { ending: "sunday" }, sparks: 1, remember: "Честный, но трудный ответ" },
+    { label: "«Приходите к нам в гости, когда захотите»", next: "f_guest", set: { ending: "family" }, sparks: 2, remember: "Роза это запомнит" },
+  ]),
+
+  atticRoom("f_free", "narrator", "Все трое замолкают. Кот сидит ровно посередине и думает.", withCat("confused", "confused"), { when: [{ flag: "catTrust", eq: "yes", next: "f_free_yes" }], next: "f_free_no" }),
+  atticRoom("f_free_yes", "narrator", "{catName} идёт прямо к вашим ладоням — тем самым, что гладили его во дворе. Роза улыбается: «Всё понятно. Он ваш».", withCat("happy", "blush", "happy"), "f_toy_pika"),
+  atticRoom("f_free_no", "narrator", "Кот трётся о Розу, потом о вас, потом ложится на пороге. «Значит, будет жить на два дома», — смеётся она.", withCat("happy", "blush", "happy"), "f_toy_pika"),
+
+  atticRoom("f_give", "narrator", "Роза берёт кота на руки. Дверь закрывается. В оранжерее становится очень тихо.", pair("sad", "neutral"), "f_give2"),
+  atticRoom("f_give2", "narrator", "Через час за дверью: шкряб-шкряб. А следом голос Розы: «Он орал всю дорогу. Давайте так: он ваш, а по воскресеньям я с пирогом».", withCat("sparkle", "blush", "walk"), "f_toy_pika"),
+
+  atticRoom("f_guest", "narrator", "Роза моргает чаще, чем нужно. «Меня давно никуда не звали насовсем». Она режет пирог, а кота оставляет вам.", withCat("happy", "blush", "happy"), "f_toy_pika"),
+
+  onlyIf("toy", "pika", atticRoom("f_toy_pika", "alina", "Пикачу переезжает сюда, на подоконник. Пусть светит жёлтым по утрам.", withCat("happy", "blush"), "f_toy_melody")),
+  onlyIf("toy", "melody", atticRoom("f_toy_melody", "alina", "Май Мелоди садится в кресло Розы. У неё новая работа — слушать нас всех.", withCat("happy", "blush"), "f_toy_monkey")),
+  onlyIf("toy", "monkey", atticRoom("f_toy_monkey", "alina", "Обезьянка уже обняла ножку стола. Всё, стол тоже наш.", withCat("happy", "blush"), "f_bags")),
+  onlyIf("bags", "sasha", atticRoom("f_bags", "sasha", "Помнишь, я нёс оба пакета и просил запомнить? Момент настал. Посуду после пирога моешь ты.", withCat("confused", "blush"), "f_team")),
+  onlyIf("bags", "both", atticRoom("f_team", "narrator", "Чашки вниз они несут поровну — как тогда пакеты. И свободные руки снова находят друг друга.", { duo: "together", cat: true }, "f_last")),
+  atticRoom("f_last", "narrator", "Вечер. Город шумит, пирог почти кончился, а в доме наконец-то пахнет домом.", { duo: "together", cat: true }, END_ID),
   atticRoom(END_ID, "narrator", "Продолжение следует… в доме, который теперь действительно стал их.", { duo: "together", cat: true }, null, "end"),
   ].map((node): StoryNode => {
   if (node.stage.car) return { ...node, bg: "parking" };

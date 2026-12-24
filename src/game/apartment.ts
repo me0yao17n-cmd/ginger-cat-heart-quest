@@ -256,3 +256,26 @@ export function searchSpot(walk: Walk, id: SpotId): Outcome {
       return say(seen, "За телевизором пыль и один потерянный носок.");
   }
 }
+
+/** True when feet can go from one point to the other in a straight line. */
+function clearLine(a: Point, b: Point, open: readonly DoorId[]): boolean {
+  const steps = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 4);
+  for (let i = 1; i <= steps; i++) {
+    if (!canStand({ x: a.x + ((b.x - a.x) * i) / steps, y: a.y + ((b.y - a.y) * i) / steps }, open)) return false;
+  }
+  return true;
+}
+
+/** Turns the grid way into long straight legs, so the heroes do not twitch from side to side. */
+export function smoothPath(from: Point, path: readonly Point[], open: readonly DoorId[]): Point[] {
+  const out: Point[] = [];
+  let here = from;
+  for (let i = 0; i < path.length; ) {
+    let far = path.length - 1;
+    while (far > i && !clearLine(here, path[far] as Point, open)) far--;
+    here = path[far] as Point;
+    out.push(here);
+    i = far + 1;
+  }
+  return out;
+}

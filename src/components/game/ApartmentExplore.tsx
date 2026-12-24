@@ -4,16 +4,18 @@ import apartmentAsset from "@/assets/apartment/apartment.webp.asset.json";
 import charactersAsset from "@/assets/apartment/characters.png.asset.json";
 import {
   DOORS, ITEM_LABELS, SPOTS, START, TASK_TEXT, WORLD,
-  findPath, nearestTarget, newWalk, searchSpot, stepBy, useDoor as toggleDoor,
+  findPath, nearestTarget, newWalk, searchSpot, smoothPath, stepBy, useDoor as toggleDoor,
 } from "@/game/apartment";
 import type { Door, Point, Target, Walk } from "@/game/apartment";
 import { sfx } from "@/game/audio";
+import { useWalkSprites } from "./walkSprites";
+import type { WalkSet } from "./walkSprites";
 
 const characterSheet = charactersAsset.url;
 
 /** The part of the apartment that fits on a phone screen; the camera follows the heroine. */
 const CAMERA = { w: 760, h: 660 };
-const STEP = 10;
+const STEP = 9;
 const FOLLOW_STEPS = 10;
 const TAP_RADIUS = 60;
 
@@ -29,16 +31,48 @@ function directionFromDelta(dx: number, dy: number): Direction {
   return dy < 0 ? "back" : "front";
 }
 
+/** Keeps the current view on near-diagonals, so the picture does not flicker. */
+function turn(current: Direction, dx: number, dy: number): Direction {
+  if (dx === 0 && dy === 0) return current;
+  const sideNow = current === "side-left" || current === "side-right";
+  const side = Math.abs(dx) > Math.abs(dy) * (sideNow ? 0.75 : 1.35);
+  if (side) return dx < 0 ? "side-left" : "side-right";
+  return dy < 0 ? "back" : "front";
+}
+
 interface Hero extends Point { direction: Direction }
 
-function PixelAvatar({ who, hero, row }: { who: "alina" | "sasha"; hero: Hero; row: number }) {
-  const width = who === "alina" ? 90 : 92;
-  const height = who === "alina" ? 135 : 148;
-  const column = (who === "alina" ? 0 : 4) + ["front", "back", "side-left", "side-right"].indexOf(hero.direction);
+/** Standing, step, standing, other step. */
+const CYCLE = [1, 0, 2, 0];
+
+function PixelAvatar({ who, hero, step, set }: { who: "alina" | "sasha"; hero: Hero; step: number | null; set: WalkSet | undefined }) {
+  const height = who === "alina" ? 134 : 150;
+  const view = ["front", "back", "side-left", "side-right"].indexOf(hero.direction);
+  const pose = step === null ? 0 : (CYCLE[step % CYCLE.length] ?? 0);
+  const lift = step !== null && pose === 0 ? 3 : 0;
+  const shadow = <ellipse cx={hero.x} cy={hero.y - 3} rx={who === "alina" ? 30 : 32} ry="9" fill="#100a19" opacity=".45" />;
+  const cut = set?.views[view];
+  const frame = cut?.frames[pose];
+
+  if (set && cut && frame) {
+    const scale = height / set.height;
+    return (
+      <g pointerEvents="none">
+        {shadow}
+        <g transform={`translate(${hero.x} ${hero.y - lift}) scale(${cut.mirrored ? -scale : scale} ${scale})`}>
+          <image href={frame.url} x={-frame.anchor} y={-frame.h} width={frame.w} height={frame.h} style={{ imageRendering: "pixelated" }} />
+        </g>
+      </g>
+    );
+  }
+
+  // Until the frames are cut out: the plain grid of the sheet.
+  const column = (who === "alina" ? 0 : 4) + view;
+  const width = height * 0.66;
   return (
     <g pointerEvents="none">
-      <ellipse cx={hero.x} cy={hero.y - 3} rx={width * 0.34} ry="10" fill="#100a19" opacity=".5" />
-      <svg x={hero.x - width / 2} y={hero.y - height + 6} width={width} height={height} viewBox={`${column * 103.5} ${row * (475 / 3)} 103.5 ${475 / 3}`} overflow="hidden">
+      {shadow}
+      <svg x={hero.x - width / 2} y={hero.y - height - lift + 6} width={width} height={height} viewBox={`${column * 103.5} ${pose * (475 / 3)} 103.5 ${475 / 3}`} overflow="hidden">
         <image href={characterSheet} x="0" y="0" width="828" height="475" preserveAspectRatio="none" style={{ imageRendering: "pixelated" }} />
       </svg>
     </g>
@@ -62,6 +96,7 @@ export function ApartmentExplore({ walk, onWalk, onClose }: {
   const [frame, setFrame] = useState(0);
   const [wholeMap, setWholeMap] = useState(false);
   const [message, setMessage] = useState("Коснись пола, чтобы идти. Коснись кружка или двери — Алина подойдёт и проверит.");
+  const sprites = useWalkSprites(characterSheet);
   const trail = useRef<Point[]>([]);
   const svgRef = useRef<SVGSVGElement | null>(null);
 
@@ -102,16 +137,22 @@ export function ApartmentExplore({ walk, onWalk, onClose }: {
       }
     }
     setGoal(target);
-    setPath(findPath(alina, to, walk.open));
+    setPath(smoothPath(alina, findPath(alina, to, walk.open), walk.open));
   }, [alina, walk.open]);
 
   // Walking: one step per tick along the path, then use what was tapped.
   useEffect(() => {
-    if (path.length === 0 && !goal) return;
+    if (path.length === 0 && !goal) {
+      if (frame !== 0) setFrame(0);
+      return;
+    }
     const timer = window.setTimeout(() => {
       const next = path[0];
       if (!next) {
         if (goal && nearestTarget(alina) && distance(alina, targetPoint(goal)) < 110) interact(goal);
+        // Arrived: she turns to what she came for, he turns to her.
+        if (goal) setAlina((a) => ({ ...a, direction: directionFromDelta(targetPoint(goal).x - a.x, targetPoint(goal).y - a.y) }));
+        setSasha((s) => ({ ...s, direction: directionFromDelta(alina.x - s.x, alina.y - s.y) }));
         setGoal(null);
         setFrame(0);
         return;
@@ -126,13 +167,13 @@ export function ApartmentExplore({ walk, onWalk, onClose }: {
       trail.current.push({ x: alina.x, y: alina.y });
       if (trail.current.length > FOLLOW_STEPS) {
         const behind = trail.current.shift() as Point;
-        setSasha((s) => ({ ...behind, direction: directionFromDelta(behind.x - s.x, behind.y - s.y) }));
+        setSasha((s) => ({ ...behind, direction: turn(s.direction, behind.x - s.x, behind.y - s.y) }));
       }
-      setAlina({ ...moved, direction: directionFromDelta(dx, dy) });
+      setAlina({ ...moved, direction: turn(alina.direction, dx, dy) });
       setFrame((f) => f + 1);
     }, path.length ? 30 : 0);
     return () => window.clearTimeout(timer);
-  }, [path, goal, alina, interact]);
+  }, [path, goal, alina, frame, interact]);
 
   const handleTap = (event: MouseEvent<SVGSVGElement>) => {
     const matrix = svgRef.current?.getScreenCTM();
@@ -172,7 +213,7 @@ export function ApartmentExplore({ walk, onWalk, onClose }: {
     return () => window.removeEventListener("keydown", onKey);
   }, [alina, walk.open, near, interact]);
 
-  const row = path.length ? 1 + (Math.floor(frame / 4) % 2) : 0;
+  const step = path.length ? Math.floor(frame / 5) : null;
   const actionText = !near ? "Подойди к кружку или двери"
     : near.kind === "spot" ? `Осмотреть: ${near.spot.label}`
     : `${walk.open.includes(near.door.id) ? "Закрыть" : "Открыть"}: ${near.door.label}`;
@@ -214,9 +255,9 @@ export function ApartmentExplore({ walk, onWalk, onClose }: {
               </g>
             );
           })}
-          {sasha.y <= alina.y ? <PixelAvatar who="sasha" hero={sasha} row={row} /> : null}
-          <PixelAvatar who="alina" hero={alina} row={row} />
-          {sasha.y > alina.y ? <PixelAvatar who="sasha" hero={sasha} row={row} /> : null}
+          {sasha.y <= alina.y ? <PixelAvatar who="sasha" hero={sasha} step={step} set={sprites?.sasha} /> : null}
+          <PixelAvatar who="alina" hero={alina} step={step} set={sprites?.alina} />
+          {sasha.y > alina.y ? <PixelAvatar who="sasha" hero={sasha} step={step} set={sprites?.sasha} /> : null}
         </svg>
         <button type="button" onClick={() => setWholeMap((v) => !v)} className="pixel-btn absolute right-2 top-2 bg-night/90 px-2 py-1 font-body text-sm text-white">{wholeMap ? "Ближе" : "Вся квартира"}</button>
       </div>
