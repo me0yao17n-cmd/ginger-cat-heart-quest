@@ -127,7 +127,12 @@ export function ApartmentExplore({ walk, onWalk, onClose }: {
     }
     onWalk(outcome.walk);
     setMessage(outcome.message);
-    sfx(outcome.sound);
+    if (target.kind === "door") {
+      sfx("door");
+      if (outcome.sound !== "blip") sfx(outcome.sound);
+    } else {
+      sfx(outcome.sound);
+    }
   }, [walk, alina, sasha, onWalk]);
 
   const goTo = useCallback((point: Point, target: Target | null) => {
@@ -167,6 +172,7 @@ export function ApartmentExplore({ walk, onWalk, onClose }: {
       if (length <= STEP) setPath(path.slice(1));
       if (length < 0.5) return;
       setAlina({ ...moved, direction: turn(alina.direction, dx, dy) });
+      if (frame % 4 === 0) sfx("footstep");
       setFrame((f) => f + 1);
     }, path.length ? 30 : 0);
     return () => window.clearTimeout(timer);
