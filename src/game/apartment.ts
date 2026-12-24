@@ -1,0 +1,258 @@
+// Rules of the apartment walk: where the heroes can stand, which doors block the way,
+// what every spot gives and how the chain of tasks moves on. Pure functions, no UI.
+import type { Sfx } from "./audio";
+
+export interface Point { x: number; y: number }
+interface Rect { x: number; y: number; w: number; h: number }
+
+/** World size in pixels of the apartment picture. */
+export const WORLD = { w: 1672, h: 941 } as const;
+export const START: Point = { x: 520, y: 372 };
+export const REACH = 100;
+
+export const FLOORS: readonly Rect[] = [
+  { x: 440, y: 312, w: 400, h: 113 }, // bedroom
+  { x: 120, y: 385, w: 330, h: 40 }, // strip in front of the bed
+  { x: 585, y: 420, w: 262, h: 432 }, // corridor
+  { x: 847, y: 440, w: 75, h: 55 }, // corner by the kitchen
+  { x: 940, y: 368, w: 540, h: 58 }, // kitchen
+  { x: 160, y: 748, w: 435, h: 100 }, // hall
+  { x: 935, y: 862, w: 95, h: 18 }, // living room, past the plants
+  { x: 1020, y: 798, w: 580, h: 82 }, // living room
+  { x: 1345, y: 722, w: 125, h: 80 }, // living room, by the window
+];
+
+export type DoorId = "kitchen" | "living" | "wardrobe" | "entrance";
+export interface Door {
+  id: DoorId;
+  label: string;
+  /** Marker and interaction point. */
+  x: number;
+  y: number;
+  /** Doorway the door closes; doors without one are opened in place. */
+  passage?: Rect;
+}
+
+export const DOORS: readonly Door[] = [
+  { id: "kitchen", label: "Дверь на кухню", x: 905, y: 425, passage: { x: 870, y: 390, w: 90, h: 70 } },
+  { id: "living", label: "Дверь в гостиную", x: 890, y: 840, passage: { x: 840, y: 800, w: 105, h: 78 } },
+  { id: "wardrobe", label: "Шкаф в прихожей", x: 400, y: 700 },
+  { id: "entrance", label: "Входная дверь", x: 130, y: 700 },
+];
+
+export type SpotId = "shelf" | "bed" | "nightstand" | "stove" | "fridge" | "sofa" | "table" | "window" | "catbed" | "tv";
+export interface Spot { id: SpotId; label: string; x: number; y: number }
+
+export const SPOTS: readonly Spot[] = [
+  { id: "shelf", label: "Стеллаж в спальне", x: 160, y: 330 },
+  { id: "bed", label: "Кровать", x: 310, y: 335 },
+  { id: "nightstand", label: "Тумбочка", x: 468, y: 275 },
+  { id: "stove", label: "Плита", x: 950, y: 300 },
+  { id: "fridge", label: "Холодильник", x: 1440, y: 300 },
+  { id: "sofa", label: "Диван", x: 1100, y: 745 },
+  { id: "table", label: "Журнальный столик", x: 1280, y: 762 },
+  { id: "window", label: "Окно гостиной", x: 1400, y: 660 },
+  { id: "catbed", label: "Лежанка", x: 1183, y: 748 },
+  { id: "tv", label: "Телевизор", x: 1545, y: 745 },
+];
+
+export type Item = "key" | "garland" | "toy" | "photo";
+export const ITEM_LABELS: Record<Item, string> = {
+  key: "Розовый ключ",
+  garland: "Гирлянда",
+  toy: "Кошачья мышка",
+  photo: "Фото вдвоём",
+};
+
+/** The chain of tasks, in order. The last one means everything is done. */
+export const TASKS = ["key", "wardrobe", "garland", "knock", "close", "done"] as const;
+export type Task = (typeof TASKS)[number];
+export const TASK_TEXT: Record<Task, string> = {
+  key: "Найди розовый ключ от шкафа",
+  wardrobe: "Открой шкаф в прихожей",
+  garland: "Повесь гирлянду у окна в гостиной",
+  knock: "Кто-то скребётся. Открой входную дверь",
+  close: "Закрой кухню, пока Рыжий не добрался до йогурта",
+  done: "Все дела сделаны ♥",
+};
+
+export interface Walk {
+  open: readonly DoorId[];
+  items: readonly Item[];
+  searched: readonly SpotId[];
+  task: Task;
+}
+
+export function newWalk(): Walk {
+  return { open: [], items: [], searched: [], task: "key" };
+}
+
+function inside(r: Rect, p: Point): boolean {
+  return p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
+}
+
+/** True when feet can be at this point: on a floor or in an open doorway, never in a closed one. */
+export function canStand(p: Point, open: readonly DoorId[]): boolean {
+  let onFloor = false;
+  for (const door of DOORS) {
+    if (!door.passage || !inside(door.passage, p)) continue;
+    if (!open.includes(door.id)) return false;
+    onFloor = true;
+  }
+  return onFloor || FLOORS.some((r) => inside(r, p));
+}
+
+/** One step; slides along a wall when only one axis is free. */
+export function stepBy(from: Point, dx: number, dy: number, open: readonly DoorId[]): Point {
+  const both = { x: from.x + dx, y: from.y + dy };
+  if (canStand(both, open)) return both;
+  const sideways = { x: from.x + dx, y: from.y };
+  if (dx !== 0 && canStand(sideways, open)) return sideways;
+  const along = { x: from.x, y: from.y + dy };
+  if (dy !== 0 && canStand(along, open)) return along;
+  return from;
+}
+
+const CELL = 12;
+const COLS = Math.ceil(WORLD.w / CELL);
+const ROWS = Math.ceil(WORLD.h / CELL);
+
+/** Way around walls and closed doors to the reachable point closest to the target. */
+export function findPath(from: Point, to: Point, open: readonly DoorId[]): Point[] {
+  const cellOf = (p: Point) => Math.floor(p.y / CELL) * COLS + Math.floor(p.x / CELL);
+  const centre = (cell: number): Point => ({ x: (cell % COLS) * CELL + CELL / 2, y: Math.floor(cell / COLS) * CELL + CELL / 2 });
+  const free = (cell: number) => canStand(centre(cell), open);
+  const start = cellOf(from);
+  const goal = cellOf(to);
+  const prev = new Map<number, number>([[start, -1]]);
+  const queue = [start];
+  let best = start;
+  let bestDistance = Infinity;
+  for (let head = 0; head < queue.length; head++) {
+    const cell = queue[head] ?? start;
+    const c = centre(cell);
+    const distance = Math.hypot(c.x - to.x, c.y - to.y);
+    if (distance < bestDistance) { best = cell; bestDistance = distance; }
+    if (cell === goal) break;
+    const col = cell % COLS;
+    const row = Math.floor(cell / COLS);
+    for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const nc = col + dc;
+      const nr = row + dr;
+      if (nc < 0 || nr < 0 || nc >= COLS || nr >= ROWS) continue;
+      const next = nr * COLS + nc;
+      if (prev.has(next) || !free(next)) continue;
+      prev.set(next, cell);
+      queue.push(next);
+    }
+  }
+  const path: Point[] = [];
+  for (let cell = best; cell !== start && cell !== -1; cell = prev.get(cell) ?? -1) path.push(centre(cell));
+  path.reverse();
+  if (best === goal && canStand(to, open) && path.length > 0) path[path.length - 1] = to;
+  return path;
+}
+
+export type Target = { kind: "door"; door: Door } | { kind: "spot"; spot: Spot };
+
+/** The door or spot close enough to use, the nearest one first. */
+export function nearestTarget(p: Point): Target | null {
+  let best: Target | null = null;
+  let bestDistance = REACH;
+  for (const door of DOORS) {
+    const distance = Math.hypot(door.x - p.x, door.y - p.y);
+    if (distance < bestDistance) { best = { kind: "door", door }; bestDistance = distance; }
+  }
+  for (const spot of SPOTS) {
+    const distance = Math.hypot(spot.x - p.x, spot.y - p.y);
+    if (distance < bestDistance) { best = { kind: "spot", spot }; bestDistance = distance; }
+  }
+  return best;
+}
+
+export interface Outcome { walk: Walk; message: string; sound: Sfx }
+
+const say = (walk: Walk, message: string, sound: Sfx = "blip"): Outcome => ({ walk, message, sound });
+const give = (walk: Walk, item: Item): Walk => (walk.items.includes(item) ? walk : { ...walk, items: [...walk.items, item] });
+
+/** Opens or closes a door. `bodies` are the heroes' feet: a door never closes on them. */
+export function useDoor(walk: Walk, id: DoorId, bodies: readonly Point[] = []): Outcome {
+  const isOpen = walk.open.includes(id);
+  const door = DOORS.find((d) => d.id === id);
+  if (!door) return say(walk, "Здесь нет двери.", "miss");
+
+  if (id === "wardrobe") {
+    if (isOpen) return say(walk, "В шкафу остались только куртки и пустая коробка.");
+    if (!walk.items.includes("key")) return say(walk, "Шкаф заперт на маленький замок. Нужен розовый ключ.", "miss");
+    return say(
+      { ...give(walk, "garland"), open: [...walk.open, id], task: walk.task === "wardrobe" || walk.task === "key" ? "garland" : walk.task },
+      "Ключ подошёл! В коробке на дне шкафа лежит гирлянда со звёздочками.",
+      "pick",
+    );
+  }
+
+  if (id === "entrance") {
+    if (isOpen) return say(walk, "Дверь уже закрыта на ночь. Рыжий внутри, все дома.");
+    if (walk.task !== "knock") return say(walk, "Входная дверь заперта на ночь. Выходить пока незачем.", "miss");
+    const kitchenOpen = walk.open.includes("kitchen");
+    return say(
+      { ...walk, open: [...walk.open, id], task: kitchenOpen ? "close" : "done" },
+      kitchenOpen
+        ? "За дверью сидит Рыжий. Он важно заходит и сразу поворачивает к кухне. Там же йогурт!"
+        : "За дверью сидит Рыжий. Кухня закрыта, так что он вздыхает и идёт на лежанку. Все дела сделаны ♥",
+      kitchenOpen ? "meow" : "win",
+    );
+  }
+
+  if (isOpen) {
+    if (door.passage && bodies.some((p) => door.passage && inside(door.passage, p))) {
+      return say(walk, "Сначала отойдите от двери, в проёме кто-то стоит.", "miss");
+    }
+    const closed = { ...walk, open: walk.open.filter((d) => d !== id) };
+    if (id === "kitchen" && walk.task === "close") {
+      return say({ ...closed, task: "done" }, "Кухня закрыта. Рыжий обиженно мяукает и уходит на лежанку. Все дела сделаны ♥", "win");
+    }
+    return say(closed, `${door.label} закрыта.`);
+  }
+  return say({ ...walk, open: [...walk.open, id] }, `${door.label} открыта. Можно пройти.`);
+}
+
+/** Looks at a spot: gives its item once and moves the task on when it was the one needed. */
+export function searchSpot(walk: Walk, id: SpotId): Outcome {
+  if (id === "window") {
+    if (walk.task === "garland" && walk.items.includes("garland")) {
+      return say(
+        { ...walk, items: walk.items.filter((i) => i !== "garland"), task: "knock" },
+        "Гирлянда загорелась над окном. И тут из прихожей слышно: шкряб-шкряб…",
+        "spark",
+      );
+    }
+    return say(walk, walk.task === "knock" || walk.task === "close" || walk.task === "done" ? "Звёздочки тихо мигают над ночным городом." : "Красивый вид на город. Сюда бы гирлянду.");
+  }
+  if (walk.searched.includes(id)) return say(walk, "Здесь ты уже смотрела. Больше ничего нет.");
+  const seen = { ...walk, searched: [...walk.searched, id] };
+  switch (id) {
+    case "shelf":
+      return say(seen, "Между книг записка: «Ищи там, где холодно, но всегда горит свет».", "page");
+    case "fridge":
+      return say(
+        { ...give(seen, "key"), task: walk.task === "key" ? "wardrobe" : walk.task },
+        "За баночкой йогурта блестит розовый ключ! Теперь можно открыть шкаф в прихожей.",
+        "pick",
+      );
+    case "sofa":
+      return say(give(seen, "toy"), "Под подушкой нашлась кошачья мышка. Рыжий будет доволен.", "pick");
+    case "table":
+      return say(give(seen, "photo"), "На столике две кружки и маленькое фото вас двоих.", "pick");
+    case "bed":
+      return say(seen, "Под одеялом только тёплое место. Ключа тут нет.");
+    case "nightstand":
+      return say(seen, "В тумбочке зарядка, резинка для волос и фантик.");
+    case "stove":
+      return say(seen, "Чайник ещё тёплый. Ключа на плите нет.");
+    case "catbed":
+      return say(seen, "Лежанка пустая. Интересно, где ходит Рыжий?");
+    case "tv":
+      return say(seen, "За телевизором пыль и один потерянный носок.");
+  }
+}
