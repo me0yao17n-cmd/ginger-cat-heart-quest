@@ -36,6 +36,7 @@ import { SparkGame } from "./SparkGame";
 import { HARD_RULES } from "@/game/sparks";
 import { GameMenu, type DialogueEntry } from "./GameMenu";
 import { ApartmentExplore } from "./ApartmentExplore";
+import { newWalk } from "@/game/apartment";
 
 type Screen = "title" | "game";
 
@@ -369,6 +370,7 @@ function Play({
   // A full-frame illustration replaces the cast; if it cannot load, the cast is drawn instead.
   const [failedScene, setFailedScene] = useState<string | null>(null);
   const [exploring, setExploring] = useState(false);
+  const [walk, setWalk] = useState(newWalk);
   const canExplore = ["living", "home", "kitchen", "bedroom", "morning", "stairs", "attic"].includes(node.bg) && !["sparks", "lock", "basket", "card", "end"].includes(node.kind);
   const scene = stage.scene && failedScene !== stage.scene ? stage.scene : undefined;
   const sceneFailed = useCallback(() => setFailedScene(stage.scene ?? null), [stage.scene]);
@@ -407,7 +409,7 @@ function Play({
         </div>
       </div>
       {exploring ? (
-        <ApartmentExplore onClose={() => setExploring(false)} />
+        <ApartmentExplore walk={walk} onWalk={setWalk} onClose={() => setExploring(false)} />
       ) : (
       <>
       {node.kind === "sparks" ? (

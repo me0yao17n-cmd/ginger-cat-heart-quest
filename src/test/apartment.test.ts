@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { START, canStand, findPath, nearestTarget, newWalk, searchSpot, stepBy, useDoor } from "@/game/apartment";
+import { DOORS, SPOTS, START, canStand, findPath, nearestTarget, newWalk, searchSpot, stepBy, useDoor } from "@/game/apartment";
 
 const inKitchenDoor = { x: 900, y: 430 };
 const fridgeFloor = { x: 1440, y: 390 };
@@ -64,5 +64,22 @@ describe("прогулка по квартире", () => {
   it("предмет рядом находится, далёкий нет", () => {
     expect(nearestTarget({ x: 1440, y: 380 })).toMatchObject({ kind: "spot", spot: { id: "fridge" } });
     expect(nearestTarget({ x: 700, y: 620 })).toBeNull();
+  });
+});
+
+describe("до каждой вещи и двери можно дойти", () => {
+  it("с открытыми дверями Алина подходит к любой цели", () => {
+    for (const t of [...SPOTS, ...DOORS]) {
+      const end = findPath(START, t, ["kitchen", "living"]).at(-1) ?? START;
+      expect(Math.hypot(end.x - t.x, end.y - t.y), t.label).toBeLessThan(100);
+    }
+  });
+
+  it("закрытую дверь можно открыть, подойдя к ней", () => {
+    for (const id of ["kitchen", "living"] as const) {
+      const door = DOORS.find((d) => d.id === id)!;
+      const end = findPath(START, door, []).at(-1) ?? START;
+      expect(Math.hypot(end.x - door.x, end.y - door.y), door.label).toBeLessThan(100);
+    }
   });
 });
