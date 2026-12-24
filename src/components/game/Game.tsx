@@ -31,6 +31,7 @@ import { FallbackCat, FallbackDuo, FallbackPerson, FallbackProp, Icon, ItemIcon 
 import { Backdrop, Sprite } from "./Sprite";
 import { Atmosphere } from "./Atmosphere";
 import { SceneFx } from "./SceneFx";
+import { GreenhouseFinale } from "./GreenhouseFinale";
 import { CatchGame } from "./CatchGame";
 import { SparkGame } from "./SparkGame";
 import { HARD_RULES } from "@/game/sparks";
@@ -183,7 +184,7 @@ const CAT_ART = {
   key: { sprite: "cat-key", width: "w-[21%]" },
 } as const;
 
-function Cast({ stage, speaker, mode, talking, onPet }: { stage: Stage; speaker: Speaker; mode: NameMode; talking: boolean; onPet?: () => void }) {
+function Cast({ stage, speaker, mode, talking, onPet, greenhouseIdle = false }: { stage: Stage; speaker: Speaker; mode: NameMode; talking: boolean; onPet?: () => void; greenhouseIdle?: boolean }) {
   const alinaName = nameOf("A", mode);
   const sashaName = nameOf("S", mode);
   const dim = (who: Speaker) =>
@@ -197,7 +198,16 @@ function Cast({ stage, speaker, mode, talking, onPet }: { stage: Stage; speaker:
 
       {stage.duo ? (
         <div key={stage.duo} className={cn("mx-auto", "scene-duo h-full w-[76%] max-w-[600px]")}>
-          {stage.duo === "hug" && stage.sprite?.alina && stage.sprite?.sasha ? (
+          {greenhouseIdle && stage.duo === "together" ? (
+            <div className="greenhouse-duo-pair" data-testid="greenhouse-character-pair">
+              <div className="greenhouse-person greenhouse-alina" data-testid="greenhouse-alina">
+                <Sprite name="alina-neutral" alt={alinaName} fallback={<FallbackPerson who="alina" emo="neutral" label={alinaName} />} />
+              </div>
+              <div className="greenhouse-person greenhouse-sasha" data-testid="greenhouse-sasha">
+                <Sprite name="sasha-neutral" alt={sashaName} fallback={<FallbackPerson who="sasha" emo="neutral" label={sashaName} />} />
+              </div>
+            </div>
+          ) : stage.duo === "hug" && stage.sprite?.alina && stage.sprite?.sasha ? (
             <div className="scene-hug-outfits">
               <Sprite name={stage.sprite.alina} alt={alinaName} fallback={<FallbackPerson who="alina" emo="happy" label={alinaName} />} />
               <Sprite name={stage.sprite.sasha} alt={sashaName} fallback={<FallbackPerson who="sasha" emo="blush" label={sashaName} />} />
@@ -448,10 +458,11 @@ function Play({
         ) : (
           <>
             {stage.props ? <StageProps props={stage.props} /> : null}
-            <Cast stage={stage} speaker={speaker} mode={mode} talking={!typed.done}
+            <Cast stage={stage} speaker={speaker} mode={mode} talking={!typed.done} greenhouseIdle={node.id === "d2_room9"}
               {...(node.id === "a3_touch" ? { onPet: () => { sfx("purr"); answer(0); } } : {})} />
           </>
         )}
+        {node.id === "d2_room9" && !scene ? <GreenhouseFinale motion={settings.motion} /> : null}
         {scene ? null : <Atmosphere bg={node.bg} motion={settings.motion} flicker={LAMP_FLICKER.has(node.id)} />}
         {node.stage.fx === "spark" && !scene ? <Sparks /> : null}
       </div>

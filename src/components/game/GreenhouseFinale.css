@@ -1,0 +1,160 @@
+.greenhouse-finale {
+  z-index: 4;
+  contain: paint;
+}
+
+.greenhouse-window-glow,
+.greenhouse-lantern-glow {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+  border-radius: 50%;
+  mix-blend-mode: screen;
+}
+
+.greenhouse-window-glow {
+  left: 36%;
+  top: 17%;
+  width: 56%;
+  height: 48%;
+  background: radial-gradient(ellipse, rgb(167 91 255 / 10%) 0%, rgb(167 91 255 / 4%) 48%, transparent 74%);
+  animation: greenhouse-window-breathe 8s ease-in-out infinite alternate;
+}
+
+.greenhouse-lantern-glow {
+  left: 13%;
+  top: 46%;
+  width: 14%;
+  height: 25%;
+  background: radial-gradient(ellipse, rgb(255 116 210 / 16%) 0%, rgb(255 116 210 / 5%) 48%, transparent 76%);
+  animation: greenhouse-lantern-pulse 4.8s steps(4, end) infinite;
+}
+
+.greenhouse-dust {
+  position: absolute;
+  display: block;
+  background: #f4baff;
+  opacity: 0;
+  box-shadow: 0 0 3px rgb(238 155 255 / 70%);
+  image-rendering: pixelated;
+  animation: greenhouse-drift linear infinite;
+}
+
+.greenhouse-glint {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: #ffd3fa;
+  box-shadow: 0 0 0 1px rgb(255 174 245 / 35%), 0 0 8px 2px rgb(232 123 255 / 50%);
+  opacity: 0;
+  image-rendering: pixelated;
+  animation: greenhouse-twinkle 3.6s steps(2, end) infinite;
+}
+
+.greenhouse-glint-one { left: 12%; top: 12%; animation-delay: -1.1s; }
+.greenhouse-glint-two { left: 76%; top: 24%; animation-delay: -2.3s; }
+.greenhouse-glint-three { left: 58%; top: 39%; animation-delay: -0.4s; }
+
+@keyframes greenhouse-drift {
+  0% { opacity: 0; translate: 0 7px; }
+  18% { opacity: .42; }
+  75% { opacity: .28; }
+  100% { opacity: 0; translate: 5px -23px; }
+}
+
+@keyframes greenhouse-twinkle {
+  0%, 100% { opacity: .08; scale: .65; }
+  45% { opacity: .85; scale: 1; }
+  62% { opacity: .25; scale: .8; }
+}
+
+@keyframes greenhouse-window-breathe {
+  from { opacity: .48; }
+  to { opacity: 1; }
+}
+
+@keyframes greenhouse-lantern-pulse {
+  0%, 100% { opacity: .58; }
+  45% { opacity: 1; }
+  52% { opacity: .74; }
+  60% { opacity: .95; }
+}
+
+/* Each character gets an independent idle cycle instead of moving as one combined sprite. */
+.greenhouse-duo-pair {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 1.5%;
+  width: 100%;
+  height: 100%;
+}
+
+.greenhouse-person {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 49%;
+  height: 100%;
+  transform-origin: center bottom;
+  will-change: transform;
+}
+
+.greenhouse-person img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+}
+
+/* Alina's idle is softer and slightly quicker; Sasha's is slower and offset. */
+.game-scene[data-node="d2_room9"] .greenhouse-alina {
+  animation: greenhouse-alina-breathe 4.2s ease-in-out infinite;
+}
+
+.game-scene[data-node="d2_room9"] .greenhouse-sasha {
+  animation: greenhouse-sasha-breathe 5.1s ease-in-out infinite;
+  animation-delay: -1.7s;
+}
+
+.game-scene[data-node="d2_room9"] [data-testid="cat"] {
+  animation: greenhouse-cat-sleep 3.8s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
+@keyframes greenhouse-alina-breathe {
+  0%, 100% { transform: translateY(0) scaleY(1); }
+  48% { transform: translateY(-1px) scaleY(1.012); }
+  72% { transform: translateY(0) scaleY(.997); }
+}
+
+@keyframes greenhouse-sasha-breathe {
+  0%, 100% { transform: translateY(0) scaleY(1); }
+  42% { transform: translateY(-1.5px) scaleY(1.009); }
+  68% { transform: translateY(0) scaleY(.998); }
+}
+
+@keyframes greenhouse-cat-sleep {
+  0%, 100% { transform: translateY(0) scaleY(1); }
+  50% { transform: translateY(1px) scaleY(.985); }
+}
+
+.greenhouse-finale[data-motion="false"] *,
+.game-scene[data-node="d2_room9"][data-motion="false"] .greenhouse-person,
+.game-scene[data-node="d2_room9"][data-motion="false"] [data-testid="cat"] {
+  animation: none !important;
+}
+
+.greenhouse-finale[data-motion="false"] .greenhouse-dust,
+.greenhouse-finale[data-motion="false"] .greenhouse-glint {
+  opacity: .16;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .greenhouse-finale *,
+  .game-scene[data-node="d2_room9"] .greenhouse-person,
+  .game-scene[data-node="d2_room9"] [data-testid="cat"] {
+    animation: none !important;
+  }
+}
