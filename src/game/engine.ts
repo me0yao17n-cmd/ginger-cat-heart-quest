@@ -1,4 +1,4 @@
-import { ALINA_DAY, ALINA_WEAR, DAY_TWO_ACT, NODES, SASHA_DAY, SASHA_WEAR, SHOP_ITEMS, START_ID, type AlinaWear, type Flags, type Prop, type SashaWear, type Stage, type StoryNode } from "./story";
+import { ALINA_DAY, ALINA_WEAR, DAY_TWO_ACT, NODES, SASHA_DAY, SASHA_WEAR, SHOP_ITEMS, SEARCH_SPOTS, START_ID, type AlinaWear, type Flags, type Prop, type SashaWear, type Stage, type StoryNode } from "./story";
 
 export interface GameState {
   nodeId: string;
@@ -120,7 +120,7 @@ export function stageFor(node: StoryNode, flags: Flags): Stage {
 /** Moves to the next line. Choices, the basket quest, the spark game and the ending need their own action. */
 export function advance(state: GameState): GameState {
   const node = getNode(state.nodeId);
-  if (node.choices || node.kind === "basket" || node.kind === "sparks" || node.kind === "walk" || node.kind === "end") return state;
+  if (node.choices || node.kind === "basket" || node.kind === "sparks" || node.kind === "walk" || node.kind === "search" || node.kind === "end") return state;
   const next = resolveNext(node, state.flags);
   return next ? { ...state, nodeId: land(next, state.flags) } : state;
 }
@@ -176,6 +176,18 @@ export function finishLock(state: GameState, picked: boolean): GameState {
   const flags = { ...state.flags, lock: picked ? "picked" : "cat" };
   const next = resolveNext(node, flags);
   return next ? { ...state, flags, sparks: state.sparks + (picked ? 1 : 0), nodeId: land(next, flags) } : state;
+}
+
+/** Completes the attic search only after all three required clues have been inspected. */
+export function finishSearch(state: GameState, foundIds: string[]): GameState {
+  const node = getNode(state.nodeId);
+  if (node.kind !== "search") return state;
+  const found = new Set(foundIds);
+  const complete = SEARCH_SPOTS.filter((spot) => spot.required).every((spot) => found.has(spot.id));
+  if (!complete) return state;
+  const flags = { ...state.flags, atticSearch: "done" };
+  const next = resolveNext(node, flags);
+  return next ? { ...state, flags, sparks: state.sparks + 1, nodeId: land(next, flags) } : state;
 }
 
 /** Ends an errand in the apartment: done by the player, or skipped. */
