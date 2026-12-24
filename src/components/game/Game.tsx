@@ -193,7 +193,7 @@ function Cast({ stage, speaker, mode, talking, onPet, nodeId, motion }: { stage:
   const catSprite = <Sprite name={cat.sprite} alt="Рыжий кот" fallback={<FallbackCat label="Рыжий кот" />} />;
 
   return (
-    <div data-node={nodeId} data-motion={motion} className={cn("scene-cast pointer-events-none absolute inset-x-0 bottom-0 flex h-[78%] items-end gap-0 px-2", solo ? "justify-start pl-[5%]" : "justify-center")}>
+    <div data-node={nodeId} data-startled={nodeId === "a1_pop"} data-motion={motion} className={cn("scene-cast pointer-events-none absolute inset-x-0 bottom-0 flex h-[78%] items-end gap-0 px-2", solo ? "justify-start pl-[5%]" : "justify-center")}>
 
       {stage.duo ? (
         <div key={stage.duo} className={cn("mx-auto", "scene-duo h-full w-[76%] max-w-[600px]")}>
@@ -456,7 +456,7 @@ function Play({
               {...(node.id === "a3_touch" ? { onPet: () => { sfx("purr"); answer(0); } } : {})} />
           </>
         )}
-        {scene ? null : <Atmosphere bg={node.bg} motion={settings.motion} flicker={LAMP_FLICKER.has(node.id)} />}
+        {scene ? null : <Atmosphere bg={node.bg} motion={settings.motion} flicker={LAMP_FLICKER.has(node.id)} light={stage.light} nodeId={node.id} />}
         {node.stage.fx === "spark" && !scene ? <Sparks /> : null}
       </div>
       )}
