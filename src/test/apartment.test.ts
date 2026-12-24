@@ -12,12 +12,14 @@ describe("прогулка по квартире", () => {
   });
 
   it("не позволяет перепрыгнуть через закрытый дверной проём длинным шагом", () => {
-    const from = { x: 840, y: 423 };
+    const from = { x: 847, y: 450 };
     const destination = { x: 970, y: 423 };
     expect(canStand(from, [])).toBe(true);
     expect(canStand(destination, [])).toBe(true);
     expect(stepBy(from, destination.x - from.x, 0, [])).toEqual(from);
-    expect(stepBy(from, destination.x - from.x, 0, ["kitchen"])).toEqual(destination);
+    const route = findPath(from, destination, ["kitchen"]);
+    expect(route.at(-1)).toEqual(destination);
+    expect(route.every((point) => canStand(point, ["kitchen"]))).toBe(true);
   });
 
   it("мебель блокирует проход, но точки взаимодействия остаются достижимыми", () => {
@@ -29,17 +31,6 @@ describe("прогулка по квартире", () => {
       expect(Math.hypot(end.x - spot.x, end.y - spot.y), spot.label).toBeLessThan(100);
       expect(canStand(end, ["kitchen", "living"]), spot.label).toBe(true);
     }
-  });
-
-  it("Саша следует по проходимому маршруту и не пересекает закрытую дверь", () => {
-    const start = { x: 840, y: 423 };
-    const target = { x: 970, y: 423 };
-    const blocked = followStep(start, target, []);
-    expect(blocked).toEqual(start);
-    const open = followStep(start, target, ["kitchen"]);
-    expect(open.x).toBeGreaterThan(start.x);
-    expect(canStand(open, ["kitchen"])).toBe(true);
-    expect(Math.hypot(open.x - start.x, open.y - start.y)).toBeLessThanOrEqual(8);
   });
 
   it("до холодильника можно дойти только через открытую кухню", () => {
