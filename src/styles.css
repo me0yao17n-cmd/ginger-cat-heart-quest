@@ -719,3 +719,42 @@ body {
   .scene-fx::before { animation: none !important; }
   .scene-person, .scene-duo, .scene-cat { transition: none; }
 }
+
+
+/* ── Character-specific idle and speaking loops ──
+   Small, independent rhythms keep the two existing waist-up sprites from
+   moving in sync. No sprite artwork, outfit, or story state is changed. */
+.game-scene[data-motion="true"] .scene-cast .scene-person[data-testid="alina"]:not([data-talking="true"]) > img {
+  animation: alina-idle-breath 4.1s steps(4) infinite alternate;
+}
+.game-scene[data-motion="true"] .scene-cast .scene-person[data-testid="sasha"]:not([data-talking="true"]) > img {
+  animation: sasha-idle-breath 4.8s steps(4) infinite alternate;
+}
+.game-scene[data-motion="true"] .scene-cast .scene-person[data-testid="alina"][data-talking="true"] > img {
+  animation: alina-speaking 240ms steps(2) infinite alternate;
+}
+.game-scene[data-motion="true"] .scene-cast .scene-person[data-testid="sasha"][data-talking="true"] > img {
+  animation: sasha-speaking 310ms steps(2) infinite alternate;
+}
+@keyframes alina-idle-breath {
+  from { transform: translateY(0) scaleY(1); }
+  to { transform: translateY(-1px) scaleY(1.012); }
+}
+@keyframes sasha-idle-breath {
+  from { transform: translateY(0) scaleY(1); }
+  to { transform: translateY(-0.7px) scaleY(1.009); }
+}
+@keyframes alina-speaking {
+  from { transform: translateY(0); }
+  to { transform: translateY(-1.8px); }
+}
+@keyframes sasha-speaking {
+  from { transform: translateY(0); }
+  to { transform: translateY(-1.2px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-scene .scene-cast .scene-person[data-testid="alina"] > img,
+  .game-scene .scene-cast .scene-person[data-testid="sasha"] > img {
+    animation: none !important;
+  }
+}
