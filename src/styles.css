@@ -416,3 +416,26 @@ body {
   animation: twinkle 2s steps(4) infinite;
 }
 [data-motion="false"] .scene-hug-heart { animation: none; }
+
+
+/* Quiet idle motion for the greenhouse ending; the same character sprites and outfits as the preceding scene are retained. */
+.scene-cast[data-node="d2_room9"][data-motion="true"] [data-testid="alina"] {
+  transform-origin: 50% 92%;
+  animation: greenhouse-alina-idle 4.8s ease-in-out infinite;
+}
+.scene-cast[data-node="d2_room9"][data-motion="true"] [data-testid="sasha"] {
+  transform-origin: 50% 92%;
+  animation: greenhouse-sasha-idle 5.4s ease-in-out infinite;
+}
+@keyframes greenhouse-alina-idle {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-2px) rotate(-0.35deg); }
+}
+@keyframes greenhouse-sasha-idle {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-1.5px) rotate(0.25deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene-cast[data-node="d2_room9"] [data-testid="alina"],
+  .scene-cast[data-node="d2_room9"] [data-testid="sasha"] { animation: none !important; }
+}
