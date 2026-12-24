@@ -31,6 +31,17 @@ describe("прогулка по квартире", () => {
     }
   });
 
+  it("Саша следует по проходимому маршруту и не пересекает закрытую дверь", () => {
+    const start = { x: 840, y: 423 };
+    const target = { x: 970, y: 423 };
+    const blocked = followStep(start, target, []);
+    expect(blocked).toEqual(start);
+    const open = followStep(start, target, ["kitchen"]);
+    expect(open.x).toBeGreaterThan(start.x);
+    expect(canStand(open, ["kitchen"])).toBe(true);
+    expect(Math.hypot(open.x - start.x, open.y - start.y)).toBeLessThanOrEqual(8);
+  });
+
   it("до холодильника можно дойти только через открытую кухню", () => {
     const blocked = findPath(START, fridgeFloor, []);
     expect(blocked.at(-1)).not.toEqual(fridgeFloor);
