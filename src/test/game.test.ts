@@ -73,6 +73,8 @@ describe("сюжет", () => {
         state = finishSparks(state, 3);
       } else if (node.kind === "lock") {
         state = finishLock(state, true);
+      } else if (node.kind === "search") {
+        state = finishSearch(state, ["trunk", "window", "papers"]);
       } else if (node.kind === "walk") {
         state = finishWalk(state, true);
       } else if (node.choices) {
