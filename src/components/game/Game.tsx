@@ -446,7 +446,7 @@ function Play({
           </div>
         ) : scene ? (
           <>
-            <SceneFx key={scene} scene={scene} motion={settings.motion} />
+            <SceneFx key={scene} scene={scene} motion={settings.motion} light={stage.light} nodeId={node.id} />
             {node.id === "d2_room9" ? <Cast stage={stage} speaker={speaker} mode={mode} talking={!typed.done} nodeId={node.id} motion={settings.motion} /> : null}
           </>
         ) : (
