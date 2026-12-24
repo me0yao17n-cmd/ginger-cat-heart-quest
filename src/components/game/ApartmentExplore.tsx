@@ -4,7 +4,7 @@ import apartmentAsset from "@/assets/apartment/apartment.webp.asset.json";
 import charactersAsset from "@/assets/apartment/characters.png.asset.json";
 import {
   DOORS, ITEM_LABELS, SPOTS, START, TASK_TEXT, WORLD,
-  findPath, nearestTarget, newWalk, searchSpot, smoothPath, stepBy, useDoor as toggleDoor,
+  findPath, followStep, nearestTarget, newWalk, searchSpot, smoothPath, stepBy, useDoor as toggleDoor,
 } from "@/game/apartment";
 import type { Door, Point, Target, Walk } from "@/game/apartment";
 import { sfx } from "@/game/audio";
@@ -171,13 +171,11 @@ export function ApartmentExplore({ walk, onWalk, onClose }: {
       if (trail.current.length > FOLLOW_STEPS) {
         const behind = trail.current.shift() as Point;
         setSasha((s) => {
-          const sx = behind.x - s.x;
-          const sy = behind.y - s.y;
-          const gap = Math.hypot(sx, sy);
-          if (gap < 0.5) return s;
-          const pace = Math.min(STEP * 0.9, gap);
-          const followed = { x: s.x + (sx / gap) * pace, y: s.y + (sy / gap) * pace };
-          return { ...followed, direction: turn(s.direction, sx, sy) };
+          const followed = followStep(s, behind, walk.open, STEP * 0.9);
+          const dx = followed.x - s.x;
+          const dy = followed.y - s.y;
+          if (Math.hypot(dx, dy) < 0.5) return s;
+          return { ...followed, direction: turn(s.direction, dx, dy) };
         });
         setSashaFrame((f) => f + 1);
       }
@@ -185,7 +183,7 @@ export function ApartmentExplore({ walk, onWalk, onClose }: {
       setFrame((f) => f + 1);
     }, path.length ? 30 : 0);
     return () => window.clearTimeout(timer);
-  }, [path, goal, alina, frame, interact]);
+  }, [path, goal, alina, frame, interact, walk.open]);
 
   const handleTap = (event: MouseEvent<SVGSVGElement>) => {
     const matrix = svgRef.current?.getScreenCTM();
