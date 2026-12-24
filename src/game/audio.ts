@@ -202,7 +202,8 @@ export type Voice = "alina" | "sasha" | "cat" | "narrator";
 
 const VOICES: Record<Voice, { type: OscillatorType; base: number; length: number; volume: number }> = {
   alina: { type: "square", base: 587, length: 0.05, volume: 0.085 },
-  sasha: { type: "triangle", base: 196, length: 0.065, volume: 0.24 },
+  // Lower square-wave formant gives Sasha a warm, unmistakable 8-bit voice.
+  sasha: { type: "square", base: 185, length: 0.045, volume: 0.11 },
   cat: { type: "sine", base: 880, length: 0.08, volume: 0.14 },
   narrator: { type: "sine", base: 740, length: 0.02, volume: 0.035 },
 };

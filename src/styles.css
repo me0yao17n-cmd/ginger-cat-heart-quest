@@ -335,8 +335,14 @@ body {
 .scene-person:nth-child(2) > img { animation-delay: -1.7s; }
 .scene-cat img, .scene-cat svg { animation-duration: 2.2s; }
 .scene-person[data-talking="true"] > img, .scene-cat[data-talking="true"] img { animation: talk 280ms steps(2) infinite alternate; }
+/* Sasha gets a slightly heavier, crisp two-frame bob while his low chiptune voice plays. */
+.scene-person[data-voice="sasha"][data-talking="true"] > img { animation: sasha-talk 240ms steps(2) infinite alternate; }
 @keyframes breathe { from { transform: scaleY(1); } to { transform: scaleY(1.014); } }
 @keyframes talk { from { transform: translateY(0); } to { transform: translateY(-1.6%); } }
+@keyframes sasha-talk {
+  from { transform: translateY(0) scaleY(1); }
+  to { transform: translateY(-1.1%) scaleY(1.008); }
+}
 .scene-prop { z-index: 1; filter: saturate(0.85) drop-shadow(0 3px 2px color-mix(in oklch, var(--night) 70%, transparent)); animation: pop-in 260ms steps(4) both; }
 
 /* The grocery bags hang at the very bottom of the sprite: lift it so they stay in view. */
