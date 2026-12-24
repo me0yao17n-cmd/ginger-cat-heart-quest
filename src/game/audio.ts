@@ -47,6 +47,7 @@ let step = 0;
 let enabled = true;
 let effectsEnabled = true;
 let voicesEnabled = true;
+let apartmentAmbience: { source: AudioBufferSourceNode; oscillator: OscillatorNode; bus: GainNode } | null = null;
 
 function tone(
   bus: AudioNode,
@@ -102,6 +103,7 @@ function sync(): void {
   if (!ctx || !master) return;
   const audible = (enabled || effectsEnabled || voicesEnabled) && !document.hidden;
   musicBus?.gain.setTargetAtTime(enabled ? MUSIC_VOLUME : 0, ctx.currentTime, 0.03);
+  apartmentAmbience?.bus.gain.setTargetAtTime(effectsEnabled ? 1 : 0, ctx.currentTime, 0.08);
   master.gain.setTargetAtTime(audible ? 0.35 : 0, ctx.currentTime, 0.03);
   if (audible) {
     void ctx.resume();
@@ -140,6 +142,58 @@ export function setEffectsEnabled(on: boolean): void { effectsEnabled = on; sync
 
 export function setVoicesEnabled(on: boolean): void { voicesEnabled = on; sync(); }
 
+/** Adds a very quiet, seamless nighttime room tone while the apartment is being explored. */
+export function setApartmentAmbience(on: boolean): void {
+  if (!ctx || !master) return;
+  if (!on) {
+    if (apartmentAmbience) {
+      try { apartmentAmbience.source.stop(); } catch { /* Already stopped. */ }
+      try { apartmentAmbience.oscillator.stop(); } catch { /* Already stopped. */ }
+      apartmentAmbience.bus.disconnect();
+      apartmentAmbience = null;
+    }
+    return;
+  }
+  if (apartmentAmbience) return;
+  const bus = ctx.createGain();
+  bus.gain.value = effectsEnabled ? 1 : 0;
+  bus.connect(master);
+  const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+  const channel = buffer.getChannelData(0);
+  for (let i = 0; i < channel.length; i++) channel[i] = (Math.random() * 2 - 1) * 0.12;
+  const source = ctx.createBufferSource();
+  const filter = ctx.createBiquadFilter();
+  const noiseGain = ctx.createGain();
+  source.buffer = buffer;
+  source.loop = true;
+  filter.type = "lowpass";
+  filter.frequency.value = 420;
+  noiseGain.gain.value = 0.12;
+  source.connect(filter);
+  filter.connect(noiseGain);
+  noiseGain.connect(bus);
+  const oscillator = ctx.createOscillator();
+  const humGain = ctx.createGain();
+  oscillator.type = "sine";
+  oscillator.frequency.value = 73;
+  humGain.gain.value = 0.012;
+  oscillator.connect(humGain);
+  humGain.connect(bus);
+  source.start();
+  oscillator.start();
+  apartmentAmbience = { source, oscillator, bus };
+}
+
+/** Soft, distinct footfalls for the two characters while walking around the apartment. */
+export function footstep(who: "alina" | "sasha"): void {
+  if (!ctx || !master || !effectsEnabled || document.hidden) return;
+  const at = ctx.currentTime + 0.005;
+  const base = who === "alina" ? 142 : 108;
+  tone(master, "sine", base, at, 0.055, who === "alina" ? 0.055 : 0.065);
+  tone(master, "triangle", base * 2.2, at + 0.008, 0.022, 0.018);
+}
+
+
 /** A tone that slides from one pitch to another: meows, purrs and little jingles. */
 function glide(
   type: OscillatorType,
@@ -164,7 +218,7 @@ function glide(
   osc.stop(at + duration + 0.03);
 }
 
-export type Sfx = "blip" | "pick" | "spark" | "type" | "purr" | "meow" | "miss" | "win" | "lose" | "page";
+export type Sfx = "blip" | "pick" | "spark" | "type" | "purr" | "meow" | "miss" | "win" | "lose" | "page" | "door";
 
 const SFX_NOTES: Partial<Record<Sfx, string[]>> = {
   type: ["D5"],
