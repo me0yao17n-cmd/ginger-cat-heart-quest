@@ -36,7 +36,6 @@ import { SparkGame } from "./SparkGame";
 import { HARD_RULES } from "@/game/sparks";
 import { GameMenu, type DialogueEntry } from "./GameMenu";
 import { ApartmentExplore } from "./ApartmentExplore";
-import { FinalCutscene } from "./FinalCutscene";
 import { newWalk } from "@/game/apartment";
 import { AnimatedEnding } from "./AnimatedEnding";
 
@@ -521,12 +520,12 @@ function Play({
                 <br />
                 Искр собрано: {state.sparks}
               </p>
-              {filmClosed ? null : state.flags["ending"] === "family" ? (
-                <AnimatedEnding catName={state.flags["catName"] ?? "Искра"} mode={mode} motion={settings.motion} ending={`${endingTitle(state.sparks, state.flags)} · искр: ${state.sparks}`} onClose={() => setFilmClosed(true)} />
-              ) : (
-                <FinalCutscene flags={state.flags} mode={mode} motion={settings.motion} ending={`${endingTitle(state.sparks, state.flags)} · искр: ${state.sparks}`} onClose={() => setFilmClosed(true)} />
-              )}
-              <PixelButton onClick={() => setFilmClosed(false)} variant="secondary">Кат-сцена ещё раз</PixelButton>
+              {state.flags["ending"] === "family" ? (
+                <>
+                  {filmClosed ? null : <AnimatedEnding catName={state.flags["catName"] ?? "Искра"} mode={mode} motion={settings.motion} ending={`${endingTitle(state.sparks, state.flags)} · искр: ${state.sparks}`} onClose={() => setFilmClosed(true)} />}
+                  <PixelButton onClick={() => setFilmClosed(false)} variant="secondary">Анимация ещё раз</PixelButton>
+                </>
+              ) : null}
               <PixelButton onClick={onRestart}>Сыграть ещё раз</PixelButton>
               <PixelButton onClick={onHome} variant="secondary">
                 На главный экран
@@ -624,7 +623,6 @@ export function Game() {
   };
 
   const [arcade, setArcade] = useState(false);
-  const [film, setFilm] = useState(false);
   const [animation, setAnimation] = useState(false);
   const [chaptersOpen, setChaptersOpen] = useState(false);
 
@@ -712,10 +710,8 @@ export function Game() {
               </p>
               <div className="mt-auto flex w-full max-w-md flex-col gap-3 pt-2">
                 <PixelButton onClick={startNew} className="text-center font-pixel text-sm">Начать</PixelButton>
-                <PixelButton variant="secondary" className="text-center" onClick={() => setFilm(true)}>Кат-сцена финала</PixelButton>
                 <PixelButton variant="secondary" className="text-center" onClick={() => setAnimation(true)}>Анимированная концовка</PixelButton>
                 {animation ? <AnimatedEnding catName="Искра" mode={settings.names} motion={settings.motion} onClose={() => setAnimation(false)} /> : null}
-                {film ? <FinalCutscene flags={{}} mode={settings.names} motion={settings.motion} onClose={() => setFilm(false)} /> : null}
                 <PixelButton variant="secondary" className="text-center" onClick={() => setArcade(true)}>Мини-игра: квадратный чердак · 5 этажей</PixelButton>
                 <PixelButton variant="secondary" className="text-center" onClick={() => setChaptersOpen(value => !value)}>{chaptersOpen ? "Скрыть главы" : "Выбрать главу"}</PixelButton>
                 {chaptersOpen ? (
