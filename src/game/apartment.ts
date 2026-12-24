@@ -133,7 +133,7 @@ export function findPath(from: Point, to: Point, open: readonly DoorId[]): Point
     const c = centre(cell);
     const distance = Math.hypot(c.x - to.x, c.y - to.y);
     if (distance < bestDistance) { best = cell; bestDistance = distance; }
-    if (cell === goal) break;
+    if (cell === goal) { best = cell; break; }
     const col = cell % COLS;
     const row = Math.floor(cell / COLS);
     for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {

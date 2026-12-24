@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { MouseEvent } from "react";
-const apartmentMap = "/apartment/apartment-background.svg";
-const characterSheet = "/apartment/characters-spritesheet-transparent.webp";
+import apartmentAsset from "@/assets/apartment/apartment.webp.asset.json";
+import charactersAsset from "@/assets/apartment/characters.png.asset.json";
+
+const apartmentMap = apartmentAsset.url;
+const characterSheet = charactersAsset.url;
 
 type Point = { x: number; y: number };
 type DoorId = "bedroom" | "kitchen" | "storage" | "living";
@@ -41,14 +44,14 @@ function PixelAvatar({ who, x, y, direction, motion }: {
   return (
     <g>
       <ellipse cx={x} cy={y - 2} rx={width * 0.34} ry="5" fill="#100a19" opacity=".55" />
-      <svg x={x - width / 2} y={y - height} width={width} height={height} viewBox={`${column * 192} ${row * (1024 / 3)} 192 ${1024 / 3}`} overflow="hidden">
-        <image href={characterSheet} x="0" y="0" width="1536" height="1024" preserveAspectRatio="none" style={{ imageRendering: "pixelated" }} />
+      <svg x={x - width / 2} y={y - height} width={width} height={height} viewBox={`${column * 103.5} ${row * (475 / 3)} 103.5 ${475 / 3}`} overflow="hidden">
+        <image href={characterSheet} x="0" y="0" width="828" height="475" preserveAspectRatio="none" style={{ imageRendering: "pixelated" }} />
       </svg>
     </g>
   );
 }
 
-export function ApartmentExplore({ onClose, spriteName }: { onClose: () => void; spriteName: string }) {
+export function ApartmentExplore({ onClose }: { onClose: () => void }) {
   const [pos, setPos] = useState<Point>({ x: 390, y: 315 });
   const [facing, setFacing] = useState(1);
   const [walkFrame, setWalkFrame] = useState<Motion>("idle");
@@ -265,7 +268,6 @@ export function ApartmentExplore({ onClose, spriteName }: { onClose: () => void;
       </div>
       <div className="flex flex-wrap gap-2">{inventory.map(item => <span key={item} className="pixel-btn bg-night/90 px-3 py-1 font-body text-sm text-white">✦ {itemLabel(item)}</span>)}</div>
       <p className="text-center font-body text-sm text-muted-foreground">Коснись места на карте, чтобы пройти туда. Подойди к объекту и нажми «Действие». На компьютере также работают WASD и стрелки.</p>
-      <span className="sr-only">{spriteName}</span>
     </section>
   );
 }
