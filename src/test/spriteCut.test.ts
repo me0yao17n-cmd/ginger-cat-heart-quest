@@ -22,18 +22,19 @@ describe("вырезание персонажей", () => {
   });
 
   it("убирает белую кайму, соединённую с прозрачным краем по диагонали, но сохраняет внутренние светлые детали", () => {
-    const pixels = new Uint8ClampedArray(5 * 5 * 4);
+    const pixels = new Uint8ClampedArray(7 * 7 * 4);
     const put = (x: number, y: number, rgba: [number, number, number, number]) =>
-      pixels.set(rgba, (y * 5 + x) * 4);
+      pixels.set(rgba, (y * 7 + x) * 4);
     put(1, 1, [245, 245, 245, 255]);
     put(2, 2, [245, 245, 245, 255]); // diagonal connection to transparent edge
-    put(3, 3, [245, 245, 245, 255]); // enclosed light detail
-    put(2, 3, [60, 30, 80, 255]);
-    put(3, 2, [60, 30, 80, 255]);
-    const result = trimLightFringe({ x: 0, y: 0, w: 5, h: 5, anchor: 2, pixels });
-    expect(result.pixels[(1 * 5 + 1) * 4 + 3]).toBe(0);
-    expect(result.pixels[(2 * 5 + 2) * 4 + 3]).toBe(0);
-    expect(result.pixels[(3 * 5 + 3) * 4 + 3]).toBe(255);
+    for (let y = 3; y <= 5; y++) {
+      for (let x = 3; x <= 5; x++) put(x, y, [60, 30, 80, 255]);
+    }
+    put(4, 4, [245, 245, 245, 255]); // fully enclosed light detail
+    const result = trimLightFringe({ x: 0, y: 0, w: 7, h: 7, anchor: 3, pixels });
+    expect(result.pixels[(1 * 7 + 1) * 4 + 3]).toBe(0);
+    expect(result.pixels[(2 * 7 + 2) * 4 + 3]).toBe(0);
+    expect(result.pixels[(4 * 7 + 4) * 4 + 3]).toBe(255);
   });
 
   it("понимает, в какую сторону смотрит профиль", () => {
