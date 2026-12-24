@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DOORS, SPOTS, START, canStand, findPath, nearestTarget, newWalk, searchSpot, stepBy, useDoor } from "@/game/apartment";
+import { APARTMENT_FURNITURE, DOORS, SPOTS, START, canStand, findPath, nearestTarget, newWalk, searchSpot, stepBy, useDoor } from "@/game/apartment";
 
 const inKitchenDoor = { x: 900, y: 430 };
 const fridgeFloor = { x: 1440, y: 390 };
@@ -20,6 +20,23 @@ describe("прогулка по квартире", () => {
     const route = findPath(from, destination, ["kitchen"]);
     expect(route.at(-1)).toEqual(destination);
     expect(route.every((point) => canStand(point, ["kitchen"]))).toBe(true);
+  });
+
+  it("единая конфигурация мебели управляет отображением, коллизиями и точками взаимодействия", async () => {
+    expect(APARTMENT_FURNITURE).toHaveLength(SPOTS.length);
+    for (const object of APARTMENT_FURNITURE) {
+      const spot = SPOTS.find((entry) => entry.id === object.id);
+      expect(spot, object.label).toMatchObject({
+        x: object.interaction.x,
+        y: object.interaction.y,
+        label: object.label,
+      });
+      const centre = {
+        x: object.collision.x + object.collision.w / 2,
+        y: object.collision.y + object.collision.h / 2,
+      };
+      expect(canStand(centre, ["kitchen", "living"]), object.label).toBe(false);
+    }
   });
 
   it("мебель блокирует проход, но точки взаимодействия остаются достижимыми", () => {
