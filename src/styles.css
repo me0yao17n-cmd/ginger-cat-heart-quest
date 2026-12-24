@@ -758,3 +758,34 @@ body {
     animation: none !important;
   }
 }
+
+
+/* Small green fireflies give the greenhouse its own quiet night atmosphere. */
+.greenhouse-fireflies {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 2;
+}
+.greenhouse-fireflies i {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: oklch(0.91 0.19 137);
+  box-shadow: 0 0 4px 1px oklch(0.83 0.2 137 / 0.58), 0 0 11px 3px oklch(0.76 0.17 145 / 0.2);
+  opacity: 0.2;
+  animation: greenhouse-firefly 7s ease-in-out infinite alternate;
+}
+.greenhouse-fireflies i:nth-child(3n) { width: 2px; height: 2px; animation-duration: 9s; }
+.greenhouse-fireflies i:nth-child(2n) { animation-direction: alternate-reverse; }
+@keyframes greenhouse-firefly {
+  0% { opacity: 0.12; transform: translate3d(0, 5px, 0) scale(0.7); }
+  45% { opacity: 0.78; }
+  100% { opacity: 0.22; transform: translate3d(7px, -9px, 0) scale(1.15); }
+}
+[data-motion="false"] .greenhouse-fireflies i { animation: none !important; opacity: 0.38; }
+@media (prefers-reduced-motion: reduce) {
+  .greenhouse-fireflies i { animation: none !important; opacity: 0.38; }
+}
