@@ -1,0 +1,12 @@
+{
+  "project": "Ginger Cat Heart Quest",
+  "rig": "upper-body layered sprites",
+  "alina_hair": "Use exact previously generated back/front hair PNGs.",
+  "sasha_hair": "Use source-sheet scalp stubble; close even 1–2 mm, never bald or long-haired.",
+  "notes": [
+    "Torso layers exclude legs.",
+    "All layers are separate PNG RGBA.",
+    "Positions are approximate anchors; validate in browser before merging.",
+    "Alina torso is center-cut from the supplied sweater asset; original sheet remains the reference."
+  ]
+}
