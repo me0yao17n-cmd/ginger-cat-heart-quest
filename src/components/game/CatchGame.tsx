@@ -80,8 +80,8 @@ export function CatchGame({ onDone, onSkip }: { onDone?: () => void; onSkip?: ()
 
   return (
     <section className="space-y-3" aria-label="Квадратный чердак">
-      <p className="text-xl leading-6 text-muted-foreground">
-        <span className="text-neon-cyan">Этаж {level} из 5.</span> Води пальцем по полю: лови <span className="text-spark">ключи</span> и уворачивайся от пыли. Каждый этаж сложнее.
+      <p id="catch-game-instructions" className="text-xl leading-6 text-muted-foreground">
+        <span className="text-neon-cyan">Этаж {level} из 5.</span> Води пальцем по полю: лови <span className="text-spark">ключи</span> и уворачивайся от пыли. Каждый этаж сложнее. С клавиатуры двигай героев стрелками ← →, а Home и End перемещают к краям.
       </p>
       <div className="flex items-center justify-between font-pixel text-[10px] text-neon-cyan">
         <span role="status">Ключи: {round.caught} из {CATCH_GOAL}</span>
@@ -91,14 +91,23 @@ export function CatchGame({ onDone, onSkip }: { onDone?: () => void; onSkip?: ()
         </span>
       </div>
       <div
-        className="relative aspect-square w-full touch-none overflow-hidden border-3 border-secondary select-none"
         onPointerDown={follow}
         onPointerMove={follow}
+        role="group"
+        aria-label="Поле ловли ключей. Перемещение героев с клавиатуры"
+        aria-describedby="catch-game-instructions"
         onKeyDown={(event) => {
-          if (event.key === "ArrowLeft") step(-10);
-          if (event.key === "ArrowRight") step(10);
+          if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+            event.preventDefault();
+            step(event.key === "ArrowLeft" ? -10 : 10);
+          }
+          if (event.key === "Home" || event.key === "End") {
+            event.preventDefault();
+            commit(moveTo(ref.current, event.key === "Home" ? 15 : 85));
+          }
         }}
         tabIndex={0}
+        className="relative aspect-square w-full touch-none overflow-hidden border-3 border-secondary select-none focus-visible:outline-4 focus-visible:outline-neon-cyan focus-visible:outline-offset-4"
       >
         <div className="absolute inset-0 bg-[#21102f]">
           {floorBackground ? (
