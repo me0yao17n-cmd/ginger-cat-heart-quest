@@ -3,7 +3,7 @@
 .gh-rig-layer{position:absolute;display:block;object-fit:contain;image-rendering:pixelated;user-select:none;-webkit-user-drag:none}
 .gh-alina{height:100%;z-index:2}
 .alina-hair-back{left:0;top:0;width:100%;height:100%;z-index:0;transform-origin:50% 12%}
-.alina-torso{left:18%;top:40%;width:64%;height:52%;z-index:2;object-fit:cover;object-position:36% 45%;transform-origin:50% 8%}
+.alina-torso{left:0;top:40%;width:100%;height:74%;z-index:2;object-fit:fill;clip-path:inset(0 28% 30% 0);transform-origin:50% 8%}
 .alina-arm{top:47%;height:43%;width:22%;z-index:3;transform-origin:50% 8%}
 .alina-arm-left{left:5%}.alina-arm-right{right:5%}
 .alina-head{left:31%;top:12%;width:38%;height:35%;z-index:1}
