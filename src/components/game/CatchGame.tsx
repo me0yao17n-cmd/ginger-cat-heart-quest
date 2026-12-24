@@ -93,12 +93,8 @@ export function CatchGame({ onDone, onSkip }: { onDone?: () => void; onSkip?: ()
       <div
         onPointerDown={follow}
         onPointerMove={follow}
-        role="slider"
-        aria-label="Положение героев на поле ловли ключей"
-        aria-valuemin={15}
-        aria-valuemax={85}
-        aria-valuenow={Math.round(round.x)}
-        aria-valuetext={`Герои находятся на ${Math.round(round.x)} процентах ширины поля`}
+        role="group"
+        aria-label="Поле ловли ключей. Перемещение героев с клавиатуры"
         aria-describedby="catch-game-instructions"
         onKeyDown={(event) => {
           if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
