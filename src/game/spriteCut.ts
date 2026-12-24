@@ -123,13 +123,17 @@ export function cutFrames(data: Uint8ClampedArray, width: number, height: number
 }
 
 /** Removes pale anti-aliased halos only when they touch the transparent outer edge. */
-export function trimLightFringe(frame: Frame): Frame {
+export function trimLightFringe(frame: Frame, hair = false): Frame {
   const pixels = new Uint8ClampedArray(frame.pixels);
   const width = frame.w;
   const height = frame.h;
+  // In the hair part (above the socks) greyer edges count too.
+  const inHair = (i: number) => hair && Math.floor(i / 4 / width) < height * 0.65;
   const isPale = (i: number) => {
     const r = pixels[i] ?? 0, g = pixels[i + 1] ?? 0, b = pixels[i + 2] ?? 0;
-    return (pixels[i + 3] ?? 0) >= ALPHA && Math.min(r, g, b) >= 205 && Math.max(r, g, b) - Math.min(r, g, b) <= 34;
+    const spread = Math.max(r, g, b) - Math.min(r, g, b);
+    return (pixels[i + 3] ?? 0) >= ALPHA
+      && (inHair(i) ? Math.min(r, g, b) >= 165 && spread <= 26 : Math.min(r, g, b) >= 205 && spread <= 34);
   };
   const seen = new Uint8Array(width * height);
   const queue: number[] = [];
@@ -153,6 +157,13 @@ export function trimLightFringe(frame: Frame): Frame {
       if (seen[next] || !isPale(next * 4)) continue;
       seen[next] = 1;
       queue.push(next);
+    }
+  }
+  // White streaks locked inside the hair never touch the outside, so they are removed directly.
+  if (hair) {
+    for (let i = 0; i < pixels.length; i += 4) {
+      const r = pixels[i] ?? 0, g = pixels[i + 1] ?? 0, b = pixels[i + 2] ?? 0;
+      if (inHair(i) && Math.min(r, g, b) >= 222 && Math.max(r, g, b) - Math.min(r, g, b) <= 24) pixels[i + 3] = 0;
     }
   }
   return { ...frame, pixels };

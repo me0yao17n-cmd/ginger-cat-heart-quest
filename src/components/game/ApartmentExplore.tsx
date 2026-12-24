@@ -55,7 +55,8 @@ function PixelAvatar({ who, hero, step, set }: { who: "alina" | "sasha"; hero: H
   const frame = cut?.frames[pose];
 
   if (set && cut && frame) {
-    const scale = height / set.height;
+    // Every pose is brought to the same height, so he does not grow and shrink while walking.
+    const scale = height / frame.h;
     return (
       <g pointerEvents="none">
         {shadow}
