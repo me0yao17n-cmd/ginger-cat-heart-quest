@@ -529,3 +529,76 @@ body {
   .story-lighting[data-light="pop"] { animation: none; opacity: 0.34; }
   .scene-cast[data-startled="true"] .scene-alina { animation: none !important; }
 }
+
+
+/* ── Location-specific light rigs ──
+   Each room gets its own colour temperature and a few localized light pools.
+   These layers sit above the painted background and never block interaction. */
+.atmosphere[data-bg="parking"] {
+  background:
+    radial-gradient(ellipse 42% 34% at 34% 78%, oklch(0.82 0.12 82 / 0.16), transparent 100%),
+    linear-gradient(145deg, oklch(0.17 0.1 255 / 0.34), oklch(0.08 0.07 278 / 0.12) 58%, oklch(0.04 0.05 270 / 0.3));
+}
+.atmosphere[data-bg="living"] .room-light {
+  background:
+    radial-gradient(ellipse 28% 34% at 82% 16%, oklch(0.88 0.12 74 / 0.24), transparent 100%),
+    radial-gradient(ellipse 38% 26% at 14% 38%, oklch(0.58 0.1 235 / 0.12), transparent 100%),
+    linear-gradient(180deg, transparent 42%, oklch(0.07 0.05 285 / 0.14));
+}
+.atmosphere[data-bg="kitchen"] .room-light {
+  background:
+    radial-gradient(ellipse 24% 38% at 85% 48%, oklch(0.86 0.1 205 / 0.3), transparent 100%),
+    radial-gradient(ellipse 42% 20% at 42% 78%, oklch(0.84 0.11 78 / 0.16), transparent 100%),
+    linear-gradient(180deg, oklch(0.12 0.08 250 / 0.08), oklch(0.04 0.04 270 / 0.18));
+}
+.atmosphere[data-bg="bedroom"] .room-light {
+  background:
+    radial-gradient(ellipse 36% 28% at 78% 12%, oklch(0.72 0.09 245 / 0.2), transparent 100%),
+    radial-gradient(ellipse 22% 24% at 18% 68%, oklch(0.84 0.12 75 / 0.13), transparent 100%),
+    linear-gradient(180deg, oklch(0.09 0.08 275 / 0.2), oklch(0.04 0.04 285 / 0.22));
+}
+.atmosphere[data-bg="shop"] .room-light,
+.atmosphere[data-bg="checkout"] .room-light {
+  background:
+    radial-gradient(ellipse 26% 42% at 50% 8%, oklch(0.94 0.04 95 / 0.2), transparent 100%),
+    radial-gradient(ellipse 30% 28% at 84% 62%, oklch(0.78 0.08 205 / 0.1), transparent 100%),
+    linear-gradient(180deg, oklch(0.78 0.06 95 / 0.035), oklch(0.12 0.06 265 / 0.12));
+}
+.atmosphere[data-bg="yard"] {
+  background:
+    radial-gradient(ellipse 42% 48% at 16% 22%, oklch(0.86 0.13 335 / 0.14), transparent 100%),
+    linear-gradient(160deg, oklch(0.14 0.12 275 / 0.24), oklch(0.05 0.06 250 / 0.24));
+}
+.atmosphere[data-bg="home"] .room-light {
+  background:
+    radial-gradient(ellipse 32% 36% at 18% 22%, oklch(0.9 0.13 76 / 0.2), transparent 100%),
+    radial-gradient(ellipse 28% 24% at 82% 70%, oklch(0.68 0.09 280 / 0.1), transparent 100%),
+    linear-gradient(180deg, transparent 48%, oklch(0.08 0.05 280 / 0.15));
+}
+.atmosphere[data-bg="morning"] .room-light {
+  background:
+    radial-gradient(ellipse 52% 34% at 50% 4%, oklch(0.94 0.12 78 / 0.26), transparent 100%),
+    radial-gradient(ellipse 30% 30% at 88% 48%, oklch(0.76 0.1 35 / 0.1), transparent 100%),
+    linear-gradient(180deg, oklch(0.8 0.08 75 / 0.04), oklch(0.08 0.05 280 / 0.12));
+}
+.atmosphere[data-bg="stairs"] .room-light {
+  background:
+    radial-gradient(ellipse 24% 52% at 52% 2%, oklch(0.9 0.11 78 / 0.2), transparent 100%),
+    linear-gradient(90deg, oklch(0.04 0.04 280 / 0.2), transparent 42% 66%, oklch(0.04 0.04 280 / 0.18));
+}
+.atmosphere[data-bg="attic"] .room-light {
+  background:
+    radial-gradient(ellipse 36% 34% at 82% 18%, oklch(0.86 0.11 76 / 0.22), transparent 100%),
+    radial-gradient(ellipse 26% 34% at 18% 76%, oklch(0.56 0.08 245 / 0.1), transparent 100%),
+    linear-gradient(180deg, oklch(0.1 0.07 275 / 0.1), oklch(0.05 0.05 280 / 0.18));
+}
+.atmosphere[data-bg="greenhouse"] .room-light {
+  background:
+    radial-gradient(ellipse 34% 42% at 82% 18%, oklch(0.72 0.14 145 / 0.17), transparent 100%),
+    radial-gradient(ellipse 38% 36% at 18% 30%, oklch(0.66 0.15 300 / 0.2), transparent 100%),
+    radial-gradient(ellipse 42% 26% at 52% 100%, oklch(0.44 0.12 265 / 0.14), transparent 100%),
+    linear-gradient(180deg, oklch(0.12 0.08 285 / 0.12), oklch(0.05 0.05 280 / 0.16));
+}
+@media (prefers-reduced-motion: reduce) {
+  .atmosphere[data-bg] .room-light { transition: none; }
+}
