@@ -20,6 +20,17 @@ describe("прогулка по квартире", () => {
     expect(stepBy(from, destination.x - from.x, 0, ["kitchen"])).toEqual(destination);
   });
 
+  it("мебель блокирует проход, но точки взаимодействия остаются достижимыми", () => {
+    expect(canStand({ x: 310, y: 335 }, [])).toBe(false); // bed
+    expect(canStand({ x: 1280, y: 762 }, ["living"])).toBe(false); // coffee table
+    expect(canStand({ x: 1100, y: 745 }, ["living"])).toBe(false); // sofa
+    for (const spot of SPOTS) {
+      const end = findPath(START, spot, ["kitchen", "living"]).at(-1) ?? START;
+      expect(Math.hypot(end.x - spot.x, end.y - spot.y), spot.label).toBeLessThan(100);
+      expect(canStand(end, ["kitchen", "living"]), spot.label).toBe(true);
+    }
+  });
+
   it("до холодильника можно дойти только через открытую кухню", () => {
     const blocked = findPath(START, fridgeFloor, []);
     expect(blocked.at(-1)).not.toEqual(fridgeFloor);
