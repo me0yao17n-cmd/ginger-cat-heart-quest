@@ -271,7 +271,7 @@ export function ApartmentExplore({ walk, onWalk, onClose }: {
           })}
           {sasha.y <= alina.y ? <PixelAvatar who="sasha" hero={sasha} step={sashaStep} set={sprites?.sasha} /> : null}
           <PixelAvatar who="alina" hero={alina} step={step} set={sprites?.alina} />
-          {sasha.y > alina.y ? <PixelAvatar who="sasha" hero={sasha} step={step} set={sprites?.sasha} /> : null}
+          {sasha.y > alina.y ? <PixelAvatar who="sasha" hero={sasha} step={sashaStep} set={sprites?.sasha} /> : null}
         </svg>
         <button type="button" onClick={() => setWholeMap((v) => !v)} className="pixel-btn absolute right-2 top-2 bg-night/90 px-2 py-1 font-body text-sm text-white">{wholeMap ? "Ближе" : "Вся квартира"}</button>
       </div>
