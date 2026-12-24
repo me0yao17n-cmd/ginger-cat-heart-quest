@@ -445,8 +445,10 @@ function Play({
             <h2 className="font-pixel text-2xl leading-snug text-primary text-glow">{ACTS[node.act]}</h2>
           </div>
         ) : scene ? (
-          <SceneFx key={scene} scene={scene} motion={settings.motion} />
-          {node.id === "d2_room9" ? <GreenhouseCharacterRig motion={settings.motion} /> : null}
+          <>
+            <SceneFx key={scene} scene={scene} motion={settings.motion} />
+            {node.id === "d2_room9" ? <GreenhouseCharacterRig motion={settings.motion} /> : null}
+          </>
         ) : (
           <>
             {stage.props ? <StageProps props={stage.props} /> : null}
