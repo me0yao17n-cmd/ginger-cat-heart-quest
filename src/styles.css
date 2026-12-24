@@ -312,8 +312,16 @@ body {
 
 
 /* ── Full-frame illustrations and their light, looping life ── */
-.scene-cg { animation: cg-in 1200ms steps(8) both; }
+.scene-cg {
+  animation: cg-in 1200ms steps(8) both, cg-camera-drift 30s ease-in-out 1200ms infinite alternate;
+  transform-origin: center;
+}
 @keyframes cg-in { from { opacity: 0; scale: 1.08; } to { opacity: 1; scale: 1; } }
+/* A barely perceptible camera creep adds depth without changing the artwork. */
+@keyframes cg-camera-drift {
+  from { transform: scale(1.025) translate3d(-0.2%, 0, 0); }
+  to { transform: scale(1.04) translate3d(0.2%, -0.15%, 0); }
+}
 .scene-fx { z-index: 3; overflow: hidden; }
 .scene-glow { position: absolute; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; mix-blend-mode: screen; opacity: 0.55; background: radial-gradient(circle, color-mix(in oklch, var(--neon-pink) 55%, transparent), transparent 68%); }
 .scene-glow[data-tone="warm"] { background: radial-gradient(circle, color-mix(in oklch, var(--chart-5) 40%, transparent), transparent 68%); }
