@@ -652,8 +652,13 @@ body {
 .game-scene:has(.scene-fx) .scene-cast { z-index: 4; }
 
 /* Contact shadows ground the waist-up sprites in the room instead of letting them float. */
-.scene-person, .scene-duo, .scene-cat {
+.scene-person, .scene-duo {
   position: relative;
+  isolation: isolate;
+  transition: filter 360ms steps(6);
+}
+/* Keep the cat's existing absolute placement from its scene utility classes. */
+.scene-cat {
   isolation: isolate;
   transition: filter 360ms steps(6);
 }
