@@ -5,7 +5,7 @@ import {
   checkout,
   choose,
   endingTitle,
-  finishLock, finishWalk, finishSparks,
+  finishLock, finishWalk, finishSparks, finishSearch,
   getNode,
   pickItem,
   stageFor,
@@ -32,6 +32,7 @@ import { Backdrop, Sprite } from "./Sprite";
 import { Atmosphere } from "./Atmosphere";
 import { SceneFx } from "./SceneFx";
 import { CatchGame } from "./CatchGame";
+import { AtticSearchGame } from "./AtticSearchGame";
 import { SparkGame } from "./SparkGame";
 import { HARD_RULES } from "@/game/sparks";
 import { GameMenu, type DialogueEntry } from "./GameMenu";
@@ -428,7 +429,11 @@ function Play({
         </div>
       ) : (
       <>
-      {node.kind === "sparks" ? (
+      {node.kind === "search" ? (
+        <div data-testid="stage" data-node={node.id} data-kind="search" className="shrink-0 px-3 py-2">
+          <AtticSearchGame key={node.id} mode={mode} onDone={(found) => { sfx("win"); onChange(finishSearch(state, found)); }} />
+        </div>
+      ) : node.kind === "sparks" ? (
         <div data-testid="stage" data-node={node.id} data-kind="sparks" className="shrink-0 px-3 py-2">
           <SparkGame key={node.id} motion={settings.motion} rules={HARD_RULES} onDone={(stars) => { sfx("blip"); onChange(finishSparks(state, stars)); }} />
         </div>
