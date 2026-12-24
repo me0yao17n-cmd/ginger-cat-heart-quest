@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { advance, basketDone, checkout, choose, endingTitle, getNode, pickItem, stageFor, startState, startStateAtAct, type GameState, finishSparks, finishLock, finishWalk } from "@/game/engine";
+import { advance, basketDone, checkout, choose, endingTitle, getNode, pickItem, stageFor, startState, startStateAtAct, type GameState, finishSparks, finishLock, finishWalk, finishSearch } from "@/game/engine";
 import { fillNames, pairTitle } from "@/game/names";
 import { END_ID, NODES, SHOP_ITEMS, START_ID, type StoryNode } from "@/game/story";
 
@@ -51,6 +51,14 @@ describe("сюжет", () => {
       queue.push(...targets(getNode(id)));
     }
     expect([...ids].filter((id) => !seen.has(id))).toEqual([]);
+  });
+
+  it("чердак открывает тайник только после трёх обязательных улик", () => {
+    const state = { ...startState(), nodeId: "d2_search" };
+    expect(finishSearch(state, ["trunk", "window"]).nodeId).toBe("d2_search");
+    expect(finishSearch(state, ["trunk", "window", "papers"]).nodeId).toBe("d2_stash");
+    expect(finishSearch(state, ["trunk", "window", "papers"]).flags.atticSearch).toBe("done");
+    expect(finishSearch(state, ["trunk", "window", "papers"]).sparks).toBe(1);
   });
 
   it("проходится от начала до финала через семь актов", () => {
