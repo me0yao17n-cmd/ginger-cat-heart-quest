@@ -152,7 +152,7 @@ export function ApartmentExplore({ walk, onWalk, onClose }: {
     const timer = window.setTimeout(() => {
       const next = path[0];
       if (!next) {
-        if (goal && nearestTarget(alina) && distance(alina, targetPoint(goal)) < 110) interact(goal);
+        if (goal && distance(alina, targetPoint(goal)) < 110) interact(goal);
         // Arrived: she turns to what she came for, he turns to her.
         if (goal) setAlina((a) => ({ ...a, direction: directionFromDelta(targetPoint(goal).x - a.x, targetPoint(goal).y - a.y) }));
         setSasha((s) => ({ ...s, direction: directionFromDelta(alina.x - s.x, alina.y - s.y) }));
@@ -251,7 +251,7 @@ export function ApartmentExplore({ walk, onWalk, onClose }: {
       </div>
       <div className="relative w-full overflow-hidden border-[3px] border-[#9b78a8] bg-[#21172c]">
         <svg ref={svgRef} onClick={handleTap} viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} role="img" aria-label="Квартира: спальня, коридор, кухня, прихожая и гостиная" className="block h-auto w-full touch-manipulation select-none">
-          <image href={apartmentAsset.url} x="0" y="0" width={WORLD.w} height={WORLD.h} preserveAspectRatio="none" />
+          <image href={apartmentAsset.url} x="0" y="0" width={WORLD.w} height={WORLD.h} preserveAspectRatio="none" style={{ imageRendering: "pixelated" }} />
           <FurnitureLayer />
           {DOORS.map((door) => door.passage && !walk.open.includes(door.id) ? (
             <rect key={door.id} x={door.passage.x + door.passage.w / 2 - 10} y={door.passage.y} width="20" height={door.passage.h} fill="#7a4a63" stroke="#f3b7dc" strokeWidth="3" />
