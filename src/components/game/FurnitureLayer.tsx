@@ -19,7 +19,7 @@ export function FurnitureLayer() {
   return <g aria-label="Мебель и предметы квартиры" pointerEvents="none">
     {APARTMENT_FURNITURE.map((object) => (
       <image key={object.id} href={ASSETS[object.id]}
-        x={object.x - object.width / 2} y={object.y - object.height / 2}
+        x={object.x - object.width / 2} y={object.y - object.anchorY}
         width={object.width} height={object.height}
         style={{ imageRendering: "pixelated" }} />
     ))}
