@@ -61,6 +61,16 @@ describe("прогулка по квартире", () => {
     expect(useDoor(walk, "entrance").walk.task).toBe("done");
   });
 
+  it("мебель переключает состояние при повторном взаимодействии", () => {
+    let walk = newWalk();
+    walk = searchSpot(walk, "tv").walk;
+    expect(walk.active).toContain("tv");
+    walk = searchSpot(walk, "tv").walk;
+    expect(walk.active).not.toContain("tv");
+    walk = searchSpot(walk, "bed").walk;
+    expect(walk.active).toContain("bed");
+  });
+
   it("предмет рядом находится, далёкий нет", () => {
     expect(nearestTarget({ x: 1440, y: 380 })).toMatchObject({ kind: "spot", spot: { id: "fridge" } });
     expect(nearestTarget({ x: 700, y: 620 })).toBeNull();

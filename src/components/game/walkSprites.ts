@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { clearBackdrop, cutFrames, looksLeft } from "@/game/spriteCut";
+import { clearBackdrop, cutFrames, looksLeft, trimLightFringe } from "@/game/spriteCut";
 
 export interface WalkFrame { url: string; w: number; h: number; anchor: number }
 export interface WalkSet {
@@ -33,7 +33,8 @@ export function useWalkSprites(url: string): { alina: WalkSet; sasha: WalkSet } 
         if (frames.some((f) => !f)) return;
 
         const toUrl = (index: number): WalkFrame => {
-          const frame = frames[index]!;
+          const source = frames[index]!;
+          const frame = index < 12 ? trimLightFringe(source) : source;
           const small = document.createElement("canvas");
           small.width = frame.w;
           small.height = frame.h;

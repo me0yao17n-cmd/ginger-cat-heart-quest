@@ -9,6 +9,7 @@ import {
 import type { Door, Point, Target, Walk } from "@/game/apartment";
 import { sfx } from "@/game/audio";
 import { useWalkSprites } from "./walkSprites";
+import { FurnitureLayer } from "./FurnitureLayer";
 import type { WalkSet } from "./walkSprites";
 
 const characterSheet = charactersAsset.url;
@@ -94,6 +95,7 @@ export function ApartmentExplore({ walk, onWalk, onClose }: {
   const [path, setPath] = useState<Point[]>([]);
   const [goal, setGoal] = useState<Target | null>(null);
   const [frame, setFrame] = useState(0);
+  const [sashaFrame, setSashaFrame] = useState(0);
   const [wholeMap, setWholeMap] = useState(false);
   const [message, setMessage] = useState("Коснись пола, чтобы идти. Коснись кружка или двери — Алина подойдёт и проверит.");
   const sprites = useWalkSprites(characterSheet);
@@ -144,6 +146,7 @@ export function ApartmentExplore({ walk, onWalk, onClose }: {
   useEffect(() => {
     if (path.length === 0 && !goal) {
       if (frame !== 0) setFrame(0);
+      setSashaFrame(0);
       return;
     }
     const timer = window.setTimeout(() => {
@@ -167,7 +170,16 @@ export function ApartmentExplore({ walk, onWalk, onClose }: {
       trail.current.push({ x: alina.x, y: alina.y });
       if (trail.current.length > FOLLOW_STEPS) {
         const behind = trail.current.shift() as Point;
-        setSasha((s) => ({ ...behind, direction: turn(s.direction, behind.x - s.x, behind.y - s.y) }));
+        setSasha((s) => {
+          const sx = behind.x - s.x;
+          const sy = behind.y - s.y;
+          const gap = Math.hypot(sx, sy);
+          if (gap < 0.5) return s;
+          const pace = Math.min(STEP * 0.9, gap);
+          const followed = { x: s.x + (sx / gap) * pace, y: s.y + (sy / gap) * pace };
+          return { ...followed, direction: turn(s.direction, sx, sy) };
+        });
+        setSashaFrame((f) => f + 1);
       }
       setAlina({ ...moved, direction: turn(alina.direction, dx, dy) });
       setFrame((f) => f + 1);
@@ -214,6 +226,7 @@ export function ApartmentExplore({ walk, onWalk, onClose }: {
   }, [alina, walk.open, near, interact]);
 
   const step = path.length ? Math.floor(frame / 5) : null;
+  const sashaStep = path.length && sashaFrame > 0 ? Math.floor(sashaFrame / 5) : null;
   const actionText = !near ? "Подойди к кружку или двери"
     : near.kind === "spot" ? `Осмотреть: ${near.spot.label}`
     : `${walk.open.includes(near.door.id) ? "Закрыть" : "Открыть"}: ${near.door.label}`;
@@ -239,6 +252,7 @@ export function ApartmentExplore({ walk, onWalk, onClose }: {
       <div className="relative w-full overflow-hidden border-[3px] border-[#9b78a8] bg-[#21172c]">
         <svg ref={svgRef} onClick={handleTap} viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} role="img" aria-label="Квартира: спальня, коридор, кухня, прихожая и гостиная" className="block h-auto w-full touch-manipulation select-none">
           <image href={apartmentAsset.url} x="0" y="0" width={WORLD.w} height={WORLD.h} preserveAspectRatio="none" />
+          <FurnitureLayer />
           {DOORS.map((door) => door.passage && !walk.open.includes(door.id) ? (
             <rect key={door.id} x={door.passage.x + door.passage.w / 2 - 10} y={door.passage.y} width="20" height={door.passage.h} fill="#7a4a63" stroke="#f3b7dc" strokeWidth="3" />
           ) : null)}
@@ -255,7 +269,7 @@ export function ApartmentExplore({ walk, onWalk, onClose }: {
               </g>
             );
           })}
-          {sasha.y <= alina.y ? <PixelAvatar who="sasha" hero={sasha} step={step} set={sprites?.sasha} /> : null}
+          {sasha.y <= alina.y ? <PixelAvatar who="sasha" hero={sasha} step={sashaStep} set={sprites?.sasha} /> : null}
           <PixelAvatar who="alina" hero={alina} step={step} set={sprites?.alina} />
           {sasha.y > alina.y ? <PixelAvatar who="sasha" hero={sasha} step={step} set={sprites?.sasha} /> : null}
         </svg>

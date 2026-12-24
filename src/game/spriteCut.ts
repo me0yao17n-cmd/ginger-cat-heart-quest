@@ -115,6 +115,42 @@ export function cutFrames(data: Uint8ClampedArray, width: number, height: number
   });
 }
 
+/** Removes pale anti-aliased halos only when they touch the transparent outer edge. */
+export function trimLightFringe(frame: Frame): Frame {
+  const pixels = new Uint8ClampedArray(frame.pixels);
+  const width = frame.w;
+  const height = frame.h;
+  const isPale = (i: number) => {
+    const r = pixels[i] ?? 0, g = pixels[i + 1] ?? 0, b = pixels[i + 2] ?? 0;
+    return (pixels[i + 3] ?? 0) >= ALPHA && Math.min(r, g, b) >= 205 && Math.max(r, g, b) - Math.min(r, g, b) <= 34;
+  };
+  const seen = new Uint8Array(width * height);
+  const queue: number[] = [];
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const p = y * width + x;
+    if (!isPale(p * 4)) continue;
+    const touchesTransparent = [[-1,0],[1,0],[0,-1],[0,1]].some(([dx,dy]) => {
+      const nx = x + dx, ny = y + dy;
+      return nx < 0 || ny < 0 || nx >= width || ny >= height || (pixels[(ny * width + nx) * 4 + 3] ?? 0) < ALPHA;
+    });
+    if (touchesTransparent) { seen[p] = 1; queue.push(p); }
+  }
+  for (let head = 0; head < queue.length; head++) {
+    const p = queue[head] as number;
+    pixels[p * 4 + 3] = 0;
+    const x = p % width, y = Math.floor(p / width);
+    for (const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+      const nx = x + dx, ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+      const next = ny * width + nx;
+      if (seen[next] || !isPale(next * 4)) continue;
+      seen[next] = 1;
+      queue.push(next);
+    }
+  }
+  return { ...frame, pixels };
+}
+
 const isSkin = (r: number, g: number, b: number) => r > 150 && g > 90 && b > 70 && r > g + 15 && g >= b - 5 && r - b > 30;
 
 /** Which way a side view looks: the face is on that side of the head. */

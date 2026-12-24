@@ -80,11 +80,12 @@ export interface Walk {
   open: readonly DoorId[];
   items: readonly Item[];
   searched: readonly SpotId[];
+  active: readonly SpotId[];
   task: Task;
 }
 
 export function newWalk(): Walk {
-  return { open: [], items: [], searched: [], task: "key" };
+  return { open: [], items: [], searched: [], active: [], task: "key" };
 }
 
 function inside(r: Rect, p: Point): boolean {
@@ -174,6 +175,7 @@ export interface Outcome { walk: Walk; message: string; sound: Sfx }
 
 const say = (walk: Walk, message: string, sound: Sfx = "blip"): Outcome => ({ walk, message, sound });
 const give = (walk: Walk, item: Item): Walk => (walk.items.includes(item) ? walk : { ...walk, items: [...walk.items, item] });
+const toggleSpot = (walk: Walk, id: SpotId): Walk => ({ ...walk, active: walk.active.includes(id) ? walk.active.filter((spot) => spot !== id) : [...walk.active, id] });
 
 /** Opens or closes a door. `bodies` are the heroes' feet: a door never closes on them. */
 export function useDoor(walk: Walk, id: DoorId, bodies: readonly Point[] = []): Outcome {
@@ -221,15 +223,27 @@ export function useDoor(walk: Walk, id: DoorId, bodies: readonly Point[] = []): 
 export function searchSpot(walk: Walk, id: SpotId): Outcome {
   if (id === "window") {
     if (walk.task === "garland" && walk.items.includes("garland")) {
-      return say(
-        { ...walk, items: walk.items.filter((i) => i !== "garland"), task: "knock" },
-        "Гирлянда загорелась над окном. И тут из прихожей слышно: шкряб-шкряб…",
-        "spark",
-      );
+      return say({ ...walk, items: walk.items.filter((i) => i !== "garland"), task: "knock", active: walk.active.includes("window") ? walk.active : [...walk.active, "window"] }, "Гирлянда загорелась над окном. И тут из прихожей слышно: шкряб-шкряб…", "spark");
     }
-    return say(walk, walk.task === "knock" || walk.task === "close" || walk.task === "done" ? "Звёздочки тихо мигают над ночным городом." : "Красивый вид на город. Сюда бы гирлянду.");
+    const next = toggleSpot(walk, "window");
+    return say(next, next.active.includes("window") ? "Вы раздвинули шторы. Ночной город красиво отражается в стекле." : "Шторы закрыты. В комнате стало уютнее.");
   }
-  if (walk.searched.includes(id)) return say(walk, "Здесь ты уже смотрела. Больше ничего нет.");
+  const repeatable: SpotId[] = ["bed", "stove", "fridge", "sofa", "table", "catbed", "tv"];
+  if (walk.searched.includes(id) && !repeatable.includes(id)) return say(walk, "Здесь ты уже смотрела. Больше ничего нет.");
+  if (walk.searched.includes(id)) {
+    const next = toggleSpot(walk, id);
+    const messages: Partial<Record<SpotId, [string, string]>> = {
+      bed: ["Вы встали с кровати.", "Вы присели на край кровати. Можно немного отдохнуть."],
+      stove: ["Конфорка выключена. Чайник остывает.", "Вы включили плиту. Чайник начинает тихо шуметь."],
+      fridge: ["Холодильник закрыт.", "Холодильник открыт. На полке всё ещё стоит йогурт."],
+      sofa: ["Вы поднялись с дивана.", "Вы устроились на диване. Подушки мягкие и тёплые."],
+      table: ["Вы убрали кружки со столика.", "Вы поставили кружки на столик. Маленький домашний перерыв."],
+      catbed: ["Вы поправили подушечку на лежанке.", "Лежанка аккуратно поправлена для Рыжего."],
+      tv: ["Телевизор выключен. В комнате снова тихо.", "Телевизор включён. На экране мерцает заставка."],
+    };
+    const pair = messages[id];
+    return say(next, pair ? (next.active.includes(id) ? pair[1] : pair[0]) : "Вы осмотрели предмет ещё раз.");
+  }
   const seen = { ...walk, searched: [...walk.searched, id] };
   switch (id) {
     case "shelf":
@@ -245,15 +259,17 @@ export function searchSpot(walk: Walk, id: SpotId): Outcome {
     case "table":
       return say(give(seen, "photo"), "На столике две кружки и маленькое фото вас двоих.", "pick");
     case "bed":
-      return say(seen, "Под одеялом только тёплое место. Ключа тут нет.");
+      return say(toggleSpot(seen, "bed"), "Вы присели на край кровати. Можно немного отдохнуть.");
     case "nightstand":
       return say(seen, "В тумбочке зарядка, резинка для волос и фантик.");
     case "stove":
-      return say(seen, "Чайник ещё тёплый. Ключа на плите нет.");
+      return say(toggleSpot(seen, "stove"), "Вы включили плиту. Чайник начинает тихо шуметь.");
     case "catbed":
-      return say(seen, "Лежанка пустая. Интересно, где ходит Рыжий?");
+      return walk.items.includes("toy")
+        ? say({ ...toggleSpot(seen, "catbed"), items: seen.items.filter((item) => item !== "toy") }, "Вы положили мышку в лежанку. Рыжему точно понравится.", "pick")
+        : say(toggleSpot(seen, "catbed"), "Вы поправили подушечку на лежанке. Интересно, где ходит Рыжий?");
     case "tv":
-      return say(seen, "За телевизором пыль и один потерянный носок.");
+      return say(toggleSpot(seen, "tv"), "Вы включили телевизор. На экране мерцает заставка.");
   }
 }
 
