@@ -41,10 +41,9 @@ function indexByName(files: Record<string, AssetPointer>): Record<string, string
 export const SPRITE_URLS = { ...indexByName(spriteFiles), ...indexByName(renewedFiles), ...indexByName(refinedFiles), ...indexByName(pixelFiles), ...indexByName(sceneFiles), ...indexByName(nightFiles), ...indexByName(dayTwoFiles) };
 export const BG_URLS: Record<string, string> = { ...indexByName(bgFiles), ...indexByName(pixelFiles), ...indexByName(dayTwoFiles) };
 
-/** Use a real available Sasha sprite for the chosen outfit; retain the hoodie only as a safety net. */
+/** Keep the requested outfit identity. Sprite renders its same-scene fallback if this exact asset is unavailable. */
 export function withPicture(name: string): string {
-  if (SPRITE_URLS[name]) return name;
-  return name.replace(/^sasha-day-(denim|flannel)/, "sasha-day-hoodie");
+  return name;
 }
 
 /** Full-frame illustration for a story moment, or undefined when it has no picture. */

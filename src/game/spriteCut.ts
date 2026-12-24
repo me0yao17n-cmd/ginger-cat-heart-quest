@@ -136,7 +136,9 @@ export function trimLightFringe(frame: Frame): Frame {
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
     const p = y * width + x;
     if (!isPale(p * 4)) continue;
-    const touchesTransparent = CARDINAL_DIRECTIONS.some(([dx, dy]) => {
+    const touchesTransparent = CARDINAL_DIRECTIONS.some((direction) => {
+      const dx = direction[0] ?? 0;
+      const dy = direction[1] ?? 0;
       const nx = x + dx, ny = y + dy;
       return nx < 0 || ny < 0 || nx >= width || ny >= height || (pixels[(ny * width + nx) * 4 + 3] ?? 0) < ALPHA;
     });
@@ -146,7 +148,9 @@ export function trimLightFringe(frame: Frame): Frame {
     const p = queue[head] as number;
     pixels[p * 4 + 3] = 0;
     const x = p % width, y = Math.floor(p / width);
-    for (const [dx, dy] of CARDINAL_DIRECTIONS) {
+    for (const direction of CARDINAL_DIRECTIONS) {
+      const dx = direction[0] ?? 0;
+      const dy = direction[1] ?? 0;
       const nx = x + dx, ny = y + dy;
       if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
       const next = ny * width + nx;
