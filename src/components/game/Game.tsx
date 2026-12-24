@@ -393,6 +393,7 @@ function Play({
   }, [node.id, node.kind, node.speaker, node.stage.fx, node.stage.scene]);
 
   const answer = (index: number) => {
+    sfx("choice");
     const after = choose(state, index);
     const text = node.choices?.[index]?.remember;
     setNote(text ? { nodeId: after.nodeId, text } : null);
@@ -404,7 +405,7 @@ function Play({
       typed.finish();
       return;
     }
-    sfx("blip");
+    sfx("advance");
     onChange(advance(state));
   };
 
@@ -613,6 +614,7 @@ export function Game() {
   const [chaptersOpen, setChaptersOpen] = useState(false);
 
   const startNew = () => {
+    sfx("start");
     setHistory([]);
     clearSave();
     change(startState());
@@ -621,6 +623,7 @@ export function Game() {
   };
 
   const startChapter = (act: number) => {
+    sfx("start");
     setHistory([]);
     change(startStateAtAct(act));
     setScreen("game");
