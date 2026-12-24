@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DOORS, SPOTS, START, canStand, findPath, nearestTarget, newWalk, searchSpot, stepBy, useDoor } from "@/game/apartment";
+import { APARTMENT_FURNITURE, DOORS, SPOTS, START, canStand, findPath, nearestTarget, newWalk, searchSpot, stepBy, useDoor } from "@/game/apartment";
 
 const inKitchenDoor = { x: 900, y: 430 };
 const fridgeFloor = { x: 1440, y: 390 };
@@ -23,7 +23,6 @@ describe("прогулка по квартире", () => {
   });
 
   it("единая конфигурация мебели управляет отображением, коллизиями и точками взаимодействия", async () => {
-    const { APARTMENT_FURNITURE } = await import("@/game/apartment");
     expect(APARTMENT_FURNITURE).toHaveLength(SPOTS.length);
     for (const object of APARTMENT_FURNITURE) {
       const spot = SPOTS.find((entry) => entry.id === object.id);
