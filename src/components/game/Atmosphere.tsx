@@ -11,5 +11,8 @@ export function Atmosphere({ bg, motion, flicker, light, nodeId }: { bg: BgId; m
     {bg === "yard" ? <i data-testid="lamp" data-flicker={Boolean(flicker)} className="yard-lamp" /> : null}
     {bg === "kitchen" ? <i className="fridge-glow" /> : null}
     {bg === "parking" ? <i className="headlights" /> : null}
+    {bg === "greenhouse" ? <div className="greenhouse-fireflies" data-moving={motion}>
+      {Array.from({ length: 7 }, (_, i) => <i key={i} style={{ left: `${12 + (i * 17) % 78}%`, top: `${18 + (i * 29) % 65}%`, animationDelay: `${-i * 1.4}s` }} />)}
+    </div> : null}
   </div>;
 }
