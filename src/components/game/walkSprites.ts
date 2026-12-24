@@ -41,18 +41,19 @@ export function useWalkSprites(url: string): { alina: WalkSet; sasha: WalkSet } 
           small.getContext("2d")!.putImageData(new ImageData(new Uint8ClampedArray(frame.pixels), frame.w, frame.h), 0, 0);
           return { url: small.toDataURL(), w: frame.w, h: frame.h, anchor: frame.anchor };
         };
-        // Only one side view is drawn; the other direction is its exact mirror.
-        const left = looksLeft(frames[2]!);
+        // Each hero has their own side-facing direction in the shared sheet.
+        // Reusing Alina's orientation for Sasha made his left/right walk frames reversed.
         const build = (first: number): WalkSet => {
           const column = (c: number) => [0, 1, 2].map((row) => toUrl(row * COLS + first + c));
           const side = column(2);
+          const sideLooksLeft = looksLeft(frames[first + 2]!);
           return {
             height: frames[first]!.h,
             views: [
               { frames: column(0), mirrored: false },
               { frames: column(1), mirrored: false },
-              { frames: side, mirrored: !left },
-              { frames: side, mirrored: left },
+              { frames: side, mirrored: !sideLooksLeft },
+              { frames: side, mirrored: sideLooksLeft },
             ],
           };
         };
