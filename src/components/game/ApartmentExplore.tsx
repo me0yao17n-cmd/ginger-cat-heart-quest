@@ -102,14 +102,45 @@ export function ApartmentExplore({ walk, onWalk, onClose }: {
   const sprites = useWalkSprites(characterSheet);
   const svgRef = useRef<SVGSVGElement | null>(null);
 
+  // Mutable simulation state keeps the animation loop independent from React renders.
+  const alinaRef = useRef<Hero>(alina);
+  const sashaRef = useRef<Hero>(sasha);
+  const pathRef = useRef<Point[]>(path);
+  const goalRef = useRef<Target | null>(goal);
+  const sashaPathRef = useRef<Point[]>(sashaPath);
+  const sashaRoamsRef = useRef(sashaRoams);
+  const openRef = useRef(walk.open);
+  const interactRef = useRef<(target: Target) => void>(() => undefined);
+  const frameRef = useRef(frame);
+  const sashaFrameRef = useRef(sashaFrame);
+  const sashaPauseRef = useRef(1200);
+
+  // React remains the UI source of truth; refs provide the latest snapshot to the fixed-step loop.
+  alinaRef.current = alina;
+  sashaRef.current = sasha;
+  pathRef.current = path;
+  goalRef.current = goal;
+  sashaPathRef.current = sashaPath;
+  sashaRoamsRef.current = sashaRoams;
+  openRef.current = walk.open;
+  frameRef.current = frame;
+  sashaFrameRef.current = sashaFrame;
+
+  const initialCamera = {
+    x: Math.max(0, Math.min(WORLD.w - CAMERA.w, START.x - CAMERA.w / 2)),
+    y: Math.max(0, Math.min(WORLD.h - CAMERA.h, START.y - CAMERA.h / 2)),
+  };
+  const [camera, setCamera] = useState(initialCamera);
+  const cameraRef = useRef(camera);
+  const cameraTargetRef = useRef(camera);
+  cameraTargetRef.current = wholeMap ? { x: 0, y: 0 } : {
+    x: Math.max(0, Math.min(WORLD.w - CAMERA.w, alina.x - CAMERA.w / 2)),
+    y: Math.max(0, Math.min(WORLD.h - CAMERA.h, alina.y - CAMERA.h / 2)),
+  };
+
   const view = wholeMap
     ? { x: 0, y: 0, w: WORLD.w, h: WORLD.h }
-    : {
-        x: Math.max(0, Math.min(WORLD.w - CAMERA.w, alina.x - CAMERA.w / 2)),
-        y: Math.max(0, Math.min(WORLD.h - CAMERA.h, alina.y - CAMERA.h / 2)),
-        w: CAMERA.w,
-        h: CAMERA.h,
-      };
+    : { x: camera.x, y: camera.y, w: CAMERA.w, h: CAMERA.h };
 
   const interact = useCallback((target: Target) => {
     let outcome;
@@ -129,6 +160,7 @@ export function ApartmentExplore({ walk, onWalk, onClose }: {
     setMessage(outcome.message);
     sfx(outcome.sound);
   }, [walk, alina, sasha, onWalk]);
+  interactRef.current = interact;
 
   const goTo = useCallback((point: Point, target: Target | null) => {
     let to = point;
@@ -142,98 +174,177 @@ export function ApartmentExplore({ walk, onWalk, onClose }: {
     setPath(smoothPath(alina, findPath(alina, to, walk.open), walk.open));
   }, [alina, walk.open]);
 
-  // Walking: one step per tick along the path, then use what was tapped.
+  // One fixed 30 ms simulation step drives both characters. Rendering cadence no longer
+  // determines movement speed, and the loop is created only once.
   useEffect(() => {
-    if (path.length === 0 && !goal) {
-      if (frame !== 0) setFrame(0);
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      const next = path[0];
-      if (!next) {
-        if (goal && distance(alina, targetPoint(goal)) < 110) interact(goal);
-        // Arrived: she turns to what she came for, he turns to her.
-        if (goal) setAlina((a) => ({ ...a, direction: directionFromDelta(targetPoint(goal).x - a.x, targetPoint(goal).y - a.y) }));
-        setSasha((s) => ({ ...s, direction: directionFromDelta(alina.x - s.x, alina.y - s.y) }));
+    const FIXED_STEP = 30;
+    let animationId = 0;
+    let previousTime = 0;
+    let accumulator = 0;
+
+    const tick = () => {
+      const currentPath = pathRef.current;
+      const currentGoal = goalRef.current;
+      const currentAlina = alinaRef.current;
+
+      if (currentPath.length > 0) {
+        const next = currentPath[0];
+        if (next) {
+          const dx = next.x - currentAlina.x;
+          const dy = next.y - currentAlina.y;
+          const length = Math.hypot(dx, dy);
+          if (length < 0.5) {
+            pathRef.current = currentPath.slice(1);
+            setPath(pathRef.current);
+          } else {
+            const distanceToMove = Math.min(STEP, length);
+            const moved = length <= STEP
+              ? next
+              : { x: currentAlina.x + (dx / length) * distanceToMove, y: currentAlina.y + (dy / length) * distanceToMove };
+            if (length <= STEP) {
+              pathRef.current = currentPath.slice(1);
+              setPath(pathRef.current);
+            }
+            const updated: Hero = { ...moved, direction: turn(currentAlina.direction, dx, dy) };
+            alinaRef.current = updated;
+            setAlina(updated);
+            frameRef.current += 1;
+            setFrame(frameRef.current);
+          }
+        }
+      } else if (currentGoal) {
+        if (distance(currentAlina, targetPoint(currentGoal)) < 110) interactRef.current(currentGoal);
+        const facing = directionFromDelta(targetPoint(currentGoal).x - currentAlina.x, targetPoint(currentGoal).y - currentAlina.y);
+        const updatedAlina = { ...currentAlina, direction: facing };
+        const currentSasha = sashaRef.current;
+        const updatedSasha = { ...currentSasha, direction: directionFromDelta(currentAlina.x - currentSasha.x, currentAlina.y - currentSasha.y) };
+        alinaRef.current = updatedAlina;
+        sashaRef.current = updatedSasha;
+        setAlina(updatedAlina);
+        setSasha(updatedSasha);
+        goalRef.current = null;
         setGoal(null);
+        frameRef.current = 0;
         setFrame(0);
-        return;
+      } else if (frameRef.current !== 0) {
+        frameRef.current = 0;
+        setFrame(0);
       }
-      const dx = next.x - alina.x;
-      const dy = next.y - alina.y;
-      const length = Math.hypot(dx, dy);
-      const step = Math.min(STEP, length);
-      const moved = length <= STEP ? next : { x: alina.x + (dx / length) * step, y: alina.y + (dy / length) * step };
-      if (length <= STEP) setPath(path.slice(1));
-      if (length < 0.5) return;
-      setAlina({ ...moved, direction: turn(alina.direction, dx, dy) });
-      setFrame((f) => f + 1);
-    }, path.length ? 30 : 0);
-    return () => window.clearTimeout(timer);
-  }, [path, goal, alina, frame, interact]);
 
-  // Sasha is an independent NPC: he picks a reachable point on the current
-  // connected floor area, walks there around obstacles, then pauses before wandering again.
-  useEffect(() => {
-    if (!sashaRoams) {
-      if (sashaPath.length) setSashaPath([]);
-      if (sashaFrame !== 0) setSashaFrame(0);
-      return;
-    }
-
-    const timer = window.setTimeout(() => {
-      if (sashaPath.length === 0) {
-        const destinations: Array<{ point: Point; path: Point[] }> = [];
-        for (let attempt = 0; attempt < 36; attempt++) {
-          const floor = FLOORS[Math.floor(Math.random() * FLOORS.length)];
-          if (!floor) continue;
-          const point = {
-            x: floor.x + 8 + Math.random() * Math.max(1, floor.w - 16),
-            y: floor.y + 8 + Math.random() * Math.max(1, floor.h - 16),
-          };
-          if (!canStand(point, walk.open) || distance(point, alina) < 90) continue;
-          const route = findPath(sasha, point, walk.open);
-          const end = route[route.length - 1];
-          if (!end || distance(end, point) > 22 || distance(point, sasha) < 65) continue;
-          destinations.push({ point, path: smoothPath(sasha, route, walk.open) });
+      if (!sashaRoamsRef.current) {
+        if (sashaPathRef.current.length) {
+          sashaPathRef.current = [];
+          setSashaPath([]);
         }
-        const choice = destinations[Math.floor(Math.random() * destinations.length)];
-        if (choice?.path.length) {
-          setSashaPath(choice.path);
+        if (sashaFrameRef.current !== 0) {
+          sashaFrameRef.current = 0;
           setSashaFrame(0);
-        } else {
-          // Retry after a short pause if the current room has no suitable destination.
-          setSashaFrame((f) => f + 1);
         }
         return;
       }
 
-      const waypoint = sashaPath[0];
-      if (!waypoint) {
-        setSashaPath([]);
+      const currentSashaPath = sashaPathRef.current;
+      const currentSasha = sashaRef.current;
+      if (currentSashaPath.length === 0) {
+        sashaPauseRef.current -= FIXED_STEP;
+        if (sashaPauseRef.current <= 0) {
+          const destinations: Array<{ point: Point; path: Point[] }> = [];
+          for (let attempt = 0; attempt < 36; attempt++) {
+            const floor = FLOORS[Math.floor(Math.random() * FLOORS.length)];
+            if (!floor) continue;
+            const point = {
+              x: floor.x + 8 + Math.random() * Math.max(1, floor.w - 16),
+              y: floor.y + 8 + Math.random() * Math.max(1, floor.h - 16),
+            };
+            if (!canStand(point, openRef.current) || distance(point, alinaRef.current) < 90) continue;
+            const route = findPath(currentSasha, point, openRef.current);
+            const end = route[route.length - 1];
+            if (!end || distance(end, point) > 22 || distance(point, currentSasha) < 65) continue;
+            destinations.push({ point, path: smoothPath(currentSasha, route, openRef.current) });
+          }
+          const choice = destinations[Math.floor(Math.random() * destinations.length)];
+          if (choice?.path.length) {
+            sashaPathRef.current = choice.path;
+            setSashaPath(choice.path);
+            sashaFrameRef.current = 0;
+            setSashaFrame(0);
+          }
+          sashaPauseRef.current = 1200 + Math.random() * 1200;
+        }
         return;
       }
-      const dx = waypoint.x - sasha.x;
-      const dy = waypoint.y - sasha.y;
+
+      const waypoint = currentSashaPath[0];
+      if (!waypoint) {
+        sashaPathRef.current = [];
+        setSashaPath([]);
+        sashaPauseRef.current = 1200;
+        return;
+      }
+      const dx = waypoint.x - currentSasha.x;
+      const dy = waypoint.y - currentSasha.y;
       const length = Math.hypot(dx, dy);
       if (length < 0.5) {
-        setSashaPath(sashaPath.slice(1));
+        sashaPathRef.current = currentSashaPath.slice(1);
+        setSashaPath(sashaPathRef.current);
         return;
       }
       const pace = Math.min(4.5, length);
-      const moved = stepBy(sasha, (dx / length) * pace, (dy / length) * pace, walk.open);
-      if (distance(moved, sasha) < 0.1) {
+      const moved = stepBy(currentSasha, (dx / length) * pace, (dy / length) * pace, openRef.current);
+      if (distance(moved, currentSasha) < 0.1) {
+        sashaPathRef.current = [];
         setSashaPath([]);
+        sashaFrameRef.current = 0;
         setSashaFrame(0);
+        sashaPauseRef.current = 1200;
         return;
       }
-      setSasha({ ...moved, direction: turn(sasha.direction, dx, dy) });
-      if (length <= pace + 0.5) setSashaPath(sashaPath.slice(1));
-      setSashaFrame((f) => f + 1);
-    }, sashaPath.length ? 55 : 1200 + Math.random() * 1200);
+      const updatedSasha: Hero = { ...moved, direction: turn(currentSasha.direction, dx, dy) };
+      sashaRef.current = updatedSasha;
+      setSasha(updatedSasha);
+      if (length <= pace + 0.5) {
+        sashaPathRef.current = currentSashaPath.slice(1);
+        setSashaPath(sashaPathRef.current);
+      }
+      sashaFrameRef.current += 1;
+      setSashaFrame(sashaFrameRef.current);
+    };
 
-    return () => window.clearTimeout(timer);
-  }, [sashaRoams, sashaPath, sasha, sashaFrame, walk.open, alina]);
+    const animate = (now: number) => {
+      if (previousTime === 0) previousTime = now;
+      accumulator += Math.min(now - previousTime, 100);
+      previousTime = now;
+      while (accumulator >= FIXED_STEP) {
+        tick();
+        accumulator -= FIXED_STEP;
+      }
+      animationId = window.requestAnimationFrame(animate);
+    };
+
+    animationId = window.requestAnimationFrame(animate);
+    return () => window.cancelAnimationFrame(animationId);
+  }, []);
+
+  // Smooth camera easing is independent from the simulation tick. Integer viewBox
+  // coordinates keep the pixel-art background and furniture from sub-pixel shimmer.
+  useEffect(() => {
+    let animationId = 0;
+    const follow = () => {
+      const current = cameraRef.current;
+      const target = cameraTargetRef.current;
+      const next = {
+        x: Math.round(Math.abs(target.x - current.x) < 0.6 ? target.x : current.x + (target.x - current.x) * 0.18),
+        y: Math.round(Math.abs(target.y - current.y) < 0.6 ? target.y : current.y + (target.y - current.y) * 0.18),
+      };
+      if (next.x !== current.x || next.y !== current.y) {
+        cameraRef.current = next;
+        setCamera(next);
+      }
+      animationId = window.requestAnimationFrame(follow);
+    };
+    animationId = window.requestAnimationFrame(follow);
+    return () => window.cancelAnimationFrame(animationId);
+  }, []);
 
   const handleTap = (event: MouseEvent<SVGSVGElement>) => {
     const matrix = svgRef.current?.getScreenCTM();
