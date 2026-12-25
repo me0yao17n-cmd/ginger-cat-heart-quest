@@ -13,7 +13,7 @@ import {
   startStateAtAct,
   type GameState,
 } from "@/game/engine";
-import { setSoundEnabled, setEffectsEnabled, setVoicesEnabled, sfx, unlockAudio, voiceBlip, type Voice } from "@/game/audio";
+import { setSoundEnabled, setEffectsEnabled, setVoicesEnabled, sfx, unlockAudio, voiceBlip, type Voice, moodFor, setMood } from "@/game/audio";
 import { fillNames, nameOf, pairTitle, type NameMode } from "@/game/names";
 import {
   DEFAULT_SETTINGS,
@@ -401,6 +401,19 @@ function Play({
     onChange(after);
   };
 
+  // Tapping the picture or the text works like the "next" button.
+  const plainLine = node.kind !== "end" && node.kind !== "basket" && node.kind !== "lock" && node.kind !== "sparks" && node.kind !== "search" && !node.choices && !actions;
+  const tap = (event: React.MouseEvent) => {
+    if ((event.target as HTMLElement).closest("button")) return;
+    if (!typed.done) typed.finish();
+    else if (plainLine) next();
+  };
+
+  // The music and background sounds follow the place and the light.
+  const mood = moodFor(node.bg, stage.light);
+  useEffect(() => setMood(mood), [mood]);
+  useEffect(() => () => setMood("day"), []);
+
   const next = () => {
     if (!typed.done) {
       typed.finish();
@@ -444,6 +457,7 @@ function Play({
         data-kind={node.choices ? "choice" : node.kind}
         className="game-scene relative aspect-[3/2] w-full shrink-0 overflow-hidden"
         data-motion={settings.motion}
+        onClick={tap}
       >
         <Backdrop key={node.bg} id={node.bg} {...(stage.scene ? { scene: stage.scene, onSceneFail: sceneFailed } : {})} />
         {node.kind === "card" ? (
@@ -465,6 +479,11 @@ function Play({
         )}
         {scene ? null : <Atmosphere bg={node.bg} motion={settings.motion} flicker={LAMP_FLICKER.has(node.id)} light={stage.light} nodeId={node.id} />}
         {node.stage.fx === "spark" && !scene ? <Sparks /> : null}
+        {note && note.nodeId === node.id && settings.motion ? (
+          <div key={note.nodeId} aria-hidden="true" className="heart-burst">
+            {Array.from({ length: 7 }, (_, i) => <i key={i} style={{ left: `${12 + i * 12}%`, animationDelay: `${(i % 4) * 110}ms` }}>♥</i>)}
+          </div>
+        ) : null}
       </div>
       )}
 
@@ -488,7 +507,7 @@ function Play({
             ♥ {fillNames(note.text, mode).replaceAll("{catName}", state.flags["catName"] ?? "Кот")}
           </p>
         ) : null}
-        <div className="dialogue-box relative min-h-32 px-3 pt-4 pb-3" aria-live="polite">
+        <div className="dialogue-box relative min-h-32 cursor-pointer px-3 pt-4 pb-3" aria-live="polite" onClick={tap}>
           {name ? (
             <p
               className={cn(

@@ -70,11 +70,63 @@ function tone(
   osc.stop(at + duration + 0.03);
 }
 
+// ── Mood: each place and time of day sounds a little different ──
+export type Mood = "day" | "outside" | "night" | "magic";
+
+/** Which mood a scene has. Pure, so it can be tested. */
+export function moodFor(bg: string, light?: string): Mood {
+  if (light === "pop" || light === "dark" || light === "phone" || light === "garland") return "night";
+  if (bg === "parking" || bg === "yard") return "outside";
+  if (bg === "greenhouse" || bg === "attic" || bg === "stairs") return "magic";
+  return "day";
+}
+
+let mood: Mood = "day";
+let wind: GainNode | null = null;
+
+/** Soft looping winter wind: filtered noise with a slow swell. */
+function makeWind(): void {
+  if (!ctx || !musicBus || wind) return;
+  const buffer = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  const noise = ctx.createBufferSource();
+  noise.buffer = buffer;
+  noise.loop = true;
+  const filter = ctx.createBiquadFilter();
+  filter.type = "bandpass";
+  filter.frequency.value = 420;
+  filter.Q.value = 0.8;
+  const swell = ctx.createOscillator();
+  const depth = ctx.createGain();
+  swell.frequency.value = 0.13;
+  depth.gain.value = 180;
+  swell.connect(depth);
+  depth.connect(filter.frequency);
+  wind = ctx.createGain();
+  wind.gain.value = 0;
+  noise.connect(filter);
+  filter.connect(wind);
+  wind.connect(musicBus);
+  noise.start();
+  swell.start();
+}
+
+export function setMood(next: Mood): void {
+  mood = next;
+  if (ctx && wind) wind.gain.setTargetAtTime(mood === "outside" ? 0.22 : mood === "night" ? 0.07 : 0, ctx.currentTime, 0.6);
+}
+
 function schedule(): void {
   if (!ctx || !musicBus) return;
   while (nextTime < ctx.currentTime + 0.25) {
     const lead = LEAD[step % LEAD.length];
-    if (lead && lead !== "-") tone(musicBus, "square", freq(lead), nextTime, EIGHTH * 0.92, 0.1);
+    if (lead && lead !== "-") {
+      // Night is a slow lullaby an octave down; magic places add little bells.
+      if (mood === "night") { if (step % 2 === 0) tone(musicBus, "sine", freq(lead) / 2, nextTime, EIGHTH * 2.6, 0.12); }
+      else tone(musicBus, "square", freq(lead), nextTime, EIGHTH * 0.92, mood === "outside" ? 0.07 : 0.1);
+      if (mood === "magic" && step % 8 === 4) tone(musicBus, "sine", freq(lead) * 4, nextTime, EIGHTH * 3, 0.05);
+    }
     if (step % 2 === 0) {
       const bass = BASS[(step / 2) % BASS.length];
       if (bass) tone(musicBus, "triangle", freq(bass), nextTime, EIGHTH * 1.8, 0.22);
@@ -126,6 +178,8 @@ export function unlockAudio(): void {
     musicBus = ctx.createGain();
     musicBus.gain.value = MUSIC_VOLUME;
     musicBus.connect(master);
+    makeWind();
+    setMood(mood);
     document.addEventListener("visibilitychange", sync);
   }
   sync();
