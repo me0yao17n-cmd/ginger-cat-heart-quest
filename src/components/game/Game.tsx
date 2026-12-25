@@ -38,7 +38,6 @@ import { HARD_RULES } from "@/game/sparks";
 import { GameMenu, type DialogueEntry } from "./GameMenu";
 import { ApartmentExplore } from "./ApartmentExplore";
 import { newWalk } from "@/game/apartment";
-import { AnimatedEnding } from "./AnimatedEnding";
 
 type Screen = "title" | "game";
 
@@ -371,9 +370,6 @@ function Play({
   const typed = useTyped(text, `${node.id}:${lastItem?.id ?? ""}`, settings.textSpeed, speaker);
   // A full-frame illustration replaces the cast; if it cannot load, the cast is drawn instead.
   const [failedScene, setFailedScene] = useState<string | null>(null);
-  // The closing film starts by itself on the last scene and can be watched again.
-  const [filmClosed, setFilmClosed] = useState(false);
-  useEffect(() => { if (node.kind !== "end") setFilmClosed(false); }, [node.kind]);
   // "This will be remembered": stays on the line right after the answer.
   const [note, setNote] = useState<{ nodeId: string; text: string } | null>(null);
   const [walk, setWalk] = useState(newWalk);
@@ -525,12 +521,6 @@ function Play({
                 <br />
                 Искр собрано: {state.sparks}
               </p>
-              {state.flags["ending"] === "family" ? (
-                <>
-                  {filmClosed ? null : <AnimatedEnding catName={state.flags["catName"] ?? "Искра"} mode={mode} motion={settings.motion} ending={`${endingTitle(state.sparks, state.flags)} · искр: ${state.sparks}`} onClose={() => setFilmClosed(true)} />}
-                  <PixelButton onClick={() => setFilmClosed(false)} variant="secondary">Анимация ещё раз</PixelButton>
-                </>
-              ) : null}
               <PixelButton onClick={onRestart}>Сыграть ещё раз</PixelButton>
               <PixelButton onClick={onHome} variant="secondary">
                 На главный экран
@@ -628,7 +618,6 @@ export function Game() {
   };
 
   const [arcade, setArcade] = useState(false);
-  const [animation, setAnimation] = useState(false);
   const [chaptersOpen, setChaptersOpen] = useState(false);
 
   const startNew = () => {
@@ -715,8 +704,6 @@ export function Game() {
               </p>
               <div className="mt-auto flex w-full max-w-md flex-col gap-3 pt-2">
                 <PixelButton onClick={startNew} className="text-center font-pixel text-sm">Начать</PixelButton>
-                <PixelButton variant="secondary" className="text-center" onClick={() => setAnimation(true)}>Анимированная концовка</PixelButton>
-                {animation ? <AnimatedEnding catName="Искра" mode={settings.names} motion={settings.motion} onClose={() => setAnimation(false)} /> : null}
                 <PixelButton variant="secondary" className="text-center" onClick={() => setArcade(true)}>Мини-игра: квадратный чердак · 5 этажей</PixelButton>
                 <PixelButton variant="secondary" className="text-center" onClick={() => setChaptersOpen(value => !value)}>{chaptersOpen ? "Скрыть главы" : "Выбрать главу"}</PixelButton>
                 {chaptersOpen ? (

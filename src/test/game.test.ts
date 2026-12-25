@@ -57,7 +57,7 @@ describe("сюжет", () => {
     const state = { ...startState(), nodeId: "d2_search" };
     expect(finishSearch(state, ["trunk", "window"]).nodeId).toBe("d2_search");
     expect(finishSearch(state, ["trunk", "window", "papers"]).nodeId).toBe("d2_stash");
-    expect(finishSearch(state, ["trunk", "window", "papers"]).flags.atticSearch).toBe("done");
+    expect(finishSearch(state, ["trunk", "window", "papers"]).flags['atticSearch']).toBe("done");
     expect(finishSearch(state, ["trunk", "window", "papers"]).sparks).toBe(1);
   });
 

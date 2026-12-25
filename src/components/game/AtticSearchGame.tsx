@@ -11,7 +11,7 @@ export function AtticSearchGame({ onDone, mode }: { onDone: (found: string[]) =>
   const requiredFound = required.filter((spot) => found.includes(spot.id)).length;
   const complete = requiredFound === required.length;
   const selected = SEARCH_SPOTS.find((spot) => spot.id === active);
-  const background = BG_URLS.attic;
+  const background = BG_URLS['attic'];
 
   const inspect = (id: string) => {
     if (found.includes(id)) return;
